@@ -447,3 +447,63 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
   #dpad .l, #dpad .r { top: 36px; }
   #btnA { width: 56px; height: 56px; }
 }
+
+/* Consent banner */
+#consent-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: var(--ink);
+  border-top: 3px solid var(--paper2);
+  padding: 12px 16px;
+  box-shadow: 0 -4px 12px rgba(0,0,0,.3);
+}
+
+#consent-banner .consent-content {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+#consent-banner p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--paper);
+}
+
+#consent-banner .consent-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#consent-banner .consent-btn {
+  padding: 8px 16px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+#consent-banner .consent-accept {
+  background: var(--leaf);
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+#consent-banner .consent-decline {
+  background: var(--paper2);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+@media (min-width: 600px) {
+  #consent-banner p {
+    font-size: 13px;
+  }
+  
+  #consent-banner .consent-btn {
+    font-size: 12px;
+  }
+}
