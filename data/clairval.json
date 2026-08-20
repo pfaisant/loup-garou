@@ -1,0 +1,357 @@
+{
+  "id": "clairval-1",
+  "title": "Lougarou",
+  "subtitle": "Le village de Clairval",
+  "village": "Clairval",
+  "composition": [
+    { "id": "loup", "label": "Loup-garou", "count": 2, "color": "#7a2418" },
+    { "id": "villageois", "label": "Villageois", "count": 3, "color": "#3d8a22" },
+    { "id": "voyante", "label": "Voyante", "count": 1, "color": "#6b3aa0" },
+    { "id": "sorciere", "label": "Sorcière", "count": 1, "color": "#2e6fbe" },
+    { "id": "chasseur", "label": "Chasseur", "count": 1, "color": "#8a5a32" },
+    { "id": "petitefille", "label": "Petite fille", "count": 1, "color": "#c07090" }
+  ],
+  "intro": [
+    "Bienvenue à Clairval. Ici, tout le monde se connaît… enfin, on croit.",
+    "Il y a neuf habitants. Deux sont des loups-garous. Les autres ont des rôles secrets.",
+    "Toi, tu es l’enquêteur. Tu n’es pas du village. Tu marches, tu écoutes, tu notes.",
+    "Ouvre le carnet quand tu veux. Tu peux coller un rôle et dire si tu es sûr, si tu as juste un indice, ou si tu n’en sais rien.",
+    "Quand tu votes, je te dis seulement combien de noms sont justes. Pas lesquels !",
+    "Après ça, c’est la nuit. Les loups choisissent quelqu’un. Peut-être qu’une potion ou un fusil change le matin.",
+    "Tu continues jusqu’à 9 sur 9. Prêt ?"
+  ],
+  "people": [
+    {
+      "id": "hugo",
+      "name": "Hugo",
+      "role": "loup",
+      "job": "Meunier",
+      "look": { "hat": "none", "hair": "#2a1c14", "shirt": "#5a3a28", "pants": "#2e241c", "accent": "#3a2a22", "beard": false },
+      "tx": 13,
+      "ty": 11,
+      "dir": 0,
+      "examine": "Son gilet brun est déchiré. Rien d’autre à lire dessus."
+    },
+    {
+      "id": "marc",
+      "name": "Marc",
+      "role": "loup",
+      "job": "Répare les charrettes",
+      "look": { "hat": "none", "hair": "#4a3020", "shirt": "#a82828", "pants": "#3a2a22", "accent": "#6a2018", "beard": true },
+      "tx": 17,
+      "ty": 8,
+      "dir": 1,
+      "examine": "Il a encore une clé à molette dans la poche. Ça ne dit pas grand-chose."
+    },
+    {
+      "id": "elise",
+      "name": "Élise",
+      "role": "voyante",
+      "job": "Vend des bougies",
+      "look": { "hat": "hood", "hair": "#3a2048", "shirt": "#6b3aa0", "pants": "#3a2060", "accent": "#d0b050", "beard": false },
+      "tx": 9,
+      "ty": 7,
+      "dir": 2,
+      "examine": "Sa boule de verre est fêlée. Dedans, on dirait deux ombres."
+    },
+    {
+      "id": "odette",
+      "name": "Odette",
+      "role": "sorciere",
+      "job": "Tient l’auberge",
+      "look": { "hat": "pointy", "hair": "#1a1814", "shirt": "#245a38", "pants": "#1a3020", "accent": "#c0a0d0", "beard": false },
+      "tx": 20,
+      "ty": 8,
+      "dir": 1,
+      "examine": "Deux fioles. La verte est vide. La noire a déjà servi."
+    },
+    {
+      "id": "gaston",
+      "name": "Gaston",
+      "role": "chasseur",
+      "job": "Ramasse le foin",
+      "look": { "hat": "wide", "hair": "#5a4030", "shirt": "#6a6a38", "pants": "#3a3420", "accent": "#8a5a32", "beard": true },
+      "tx": 7,
+      "ty": 15,
+      "dir": 3,
+      "examine": "Son fusil a servi. Il avait promis de ne pas partir seul."
+    },
+    {
+      "id": "lili",
+      "name": "Lili",
+      "role": "petitefille",
+      "job": "Coud les habits",
+      "look": { "hat": "bow", "hair": "#c8a040", "shirt": "#e07090", "pants": "#c05070", "accent": "#f0d0e0", "beard": false },
+      "tx": 19,
+      "ty": 15,
+      "dir": 1,
+      "examine": "Un ruban rose dans l’herbe. Elle a trop regardé par la fenêtre."
+    },
+    {
+      "id": "pierre",
+      "name": "Pierre",
+      "role": "villageois",
+      "job": "Aide au moulin",
+      "look": { "hat": "none", "hair": "#d0b060", "shirt": "#3a6aaa", "pants": "#2a3a58", "accent": "#c8c8d0", "beard": false },
+      "tx": 20,
+      "ty": 12,
+      "dir": 1,
+      "examine": "Sa manche est déchirée. Il y a une tache d’herbes vertes."
+    },
+    {
+      "id": "jeanne",
+      "name": "Jeanne",
+      "role": "villageois",
+      "job": "Fait le pain",
+      "look": { "hat": "none", "hair": "#6a4030", "shirt": "#e0c040", "pants": "#b09030", "accent": "#f0e8c0", "beard": false },
+      "tx": 12,
+      "ty": 13,
+      "dir": 0,
+      "examine": "Sa robe jaune est restée au clou. Pas d’arme. Pas de fiole."
+    },
+    {
+      "id": "theo",
+      "name": "Théo",
+      "role": "villageois",
+      "job": "Porte les messages",
+      "look": { "hat": "none", "hair": "#3a2818", "shirt": "#2a8a7a", "pants": "#1a4a44", "accent": "#d0e0c8", "beard": false },
+      "tx": 17,
+      "ty": 17,
+      "dir": 3,
+      "examine": "Dans sa besace : du pain, et des questions. Rien d’autre."
+    }
+  ],
+  "days": {
+    "1": {
+      "hugo": [
+        "Le moulin a encore coincé. Marc m’a aidé jusqu’à tard.",
+        "Lui, on peut lui faire confiance. Les autres, ils parlent trop."
+      ],
+      "marc": [
+        "Hugo et moi, on n’a pas bougé du moulin. Toute la soirée.",
+        "Si tu cherches des loups, va voir Élise. Elle joue à la magicienne."
+      ],
+      "elise": [
+        "J’ai regardé dans ma boule. Je ne donne pas de nom tout de suite.",
+        "Mais le monsieur au gilet brun, près du puits… il n’avait pas des pensées normales."
+      ],
+      "odette": [
+        "J’ai deux fioles. La verte soigne. La noire endort pour de bon.",
+        "Je n’utilise la noire que si je suis vraiment sûre."
+      ],
+      "gaston": [
+        "Je rentre tard de la forêt. La nuit, on n’y voit rien.",
+        "Mon fusil est prêt. Si je disparais, un loup disparaît avec moi. C’est promis."
+      ],
+      "lili": [
+        "J’arrivais pas à dormir. J’ai ouvert un tout petit œil.",
+        "Deux ombres parlaient près de la grange. L’une avait un gilet sombre. Elles avaient l’air copines."
+      ],
+      "pierre": [
+        "Moi je tourne la meule, c’est tout. Je connais pas les secrets.",
+        "Hier, Hugo et Marc chuchotaient tout près. Comme un secret trop gros."
+      ],
+      "jeanne": [
+        "Odette a ramassé des plantes bizarres. Pas pour la soupe, ça.",
+        "Et Élise ferme ses volets dès qu’elle « regarde ». Le village est bizarre."
+      ],
+      "theo": [
+        "Si je suis un loup, je suis un loup qui mange que du pain.",
+        "Blague à part : surveille les deux qui se donnent un alibi. Les innocents n’en ont pas besoin."
+      ]
+    },
+    "2": {
+      "hugo": [
+        "C’est Jeanne que j’ai vue près de chez Pierre. Elle a trop peur… ou trop de secrets.",
+        "Un vrai villageois reste chez lui la nuit."
+      ],
+      "marc": [
+        "Pierre a trop de chance. Peut-être que ses « copains loups » l’ont laissé tranquille.",
+        "Un loup n’attaque pas un autre loup. Réfléchis."
+      ],
+      "elise": [
+        "Cette nuit, j’ai regardé Marc. Je ne dis pas le mot.",
+        "Mais ne lui tourne pas le dos. Et Hugo et lui s’entendent encore trop bien."
+      ],
+      "odette": [
+        "Ma fiole verte est vide. C’est grâce à elle que Pierre est encore là.",
+        "Il m’en reste une. La noire. Je la garde."
+      ],
+      "gaston": [
+        "Pierre est encore là. Donc quelqu’un a veillé. Tant mieux.",
+        "Moi je veille autrement. Le fusil reste sur mon dos."
+      ],
+      "lili": [
+        "Les deux ombres… elles avaient l’air en colère, ce matin.",
+        "Comme si leur plan avait foiré."
+      ],
+      "pierre": [
+        "J’ai entendu des griffes, puis un goût d’herbes. Quelqu’un m’a sauvé.",
+        "Merci. Je sais pas à qui. Je n’oublierai pas les pas dans ma maison."
+      ],
+      "jeanne": [
+        "Hugo dit que c’est moi. C’est faux. Je n’ai pas quitté ma maison.",
+        "J’avais trop peur d’ouvrir. Je ne suis pas ce qu’il raconte."
+      ],
+      "theo": [
+        "Si la potion verte a servi, Odette n’a plus que la noire.",
+        "Les loups le savent. Ils iront plus vite, maintenant."
+      ]
+    },
+    "3": {
+      "hugo": [
+        "Élise accuse Marc pour qu’on arrête de la regarder. Une voyante, ça peut mentir aussi.",
+        "Moi je répare des roues. Point final."
+      ],
+      "marc": [
+        "J’ai fait de mal à personne. Je répare des roues.",
+        "Jeanne n’est plus là, et tout le monde me regarde. Trop facile."
+      ],
+      "elise": [
+        "Il reste deux loups. Je n’ai plus besoin de ma boule.",
+        "Lili a vu la grange. Pierre a vu le secret. Moi j’ai vu Marc."
+      ],
+      "odette": [
+        "Je n’ai pas pu aider Jeanne. Ma fiole verte était déjà vide.",
+        "Si je lance la noire au hasard, je peux me tromper. J’attends encore."
+      ],
+      "gaston": [
+        "Jeanne n’avait pas d’arme. Pas de fiole. Juste une robe jaune.",
+        "Si les loups viennent me chercher, l’un d’eux vient avec moi."
+      ],
+      "lili": [
+        "Les deux de la grange… le gilet brun et l’autre.",
+        "Ils ont dit un prénom, cette nuit. Jeanne."
+      ],
+      "pierre": [
+        "Jeanne n’était ni chasseuse, ni sorcière. Juste une villageoise qui avait peur.",
+        "Les loups ont choisi la plus simple. Ça les trahit."
+      ],
+      "theo": [
+        "On est de moins en moins. Si tu te trompes encore, il restera plus grand-monde.",
+        "Élise a dit Marc. Lili a dit la grange. Pierre a dit le secret. Trois indices, une même piste."
+      ]
+    },
+    "4": {
+      "hugo": [
+        "Marc était mon ami. Odette s’est trompée.",
+        "Une sorcière qui se trompe, c’est aussi dangereux qu’un loup. Écoute-moi."
+      ],
+      "odette": [
+        "J’ai visé Marc. Si je me suis trompée, je n’ai plus rien.",
+        "Si j’ai visé juste, il reste son frère. Tu vois lequel."
+      ],
+      "gaston": [
+        "Un loup à terre, un loup debout.",
+        "Hugo n’a plus son alibi. Le moulin peut attendre."
+      ],
+      "lili": [
+        "L’ombre au gilet brun est encore là. L’autre n’est plus là.",
+        "Je ferme les yeux, maintenant. Une fois, ça suffisait."
+      ],
+      "pierre": [
+        "Marc et Hugo. Toujours eux deux.",
+        "Maintenant il n’en reste qu’un. Moi je tourne encore la meule. C’est tout ce que je suis."
+      ],
+      "theo": [
+        "Si tu n’as pas encore Hugo, tu n’as rien.",
+        "Ceux qui sont partis gardent leur rôle. À toi de coller les bons noms."
+      ]
+    },
+    "5": {
+      "odette": [
+        "Les loups sont tombés. Il reste à nommer tout le monde, même ceux qui ne sont plus là.",
+        "Ma table est vide. Mes fioles aussi."
+      ],
+      "lili": [
+        "C’est fini, je crois. Le village fait moins peur.",
+        "Il te reste des cases vides dans le carnet ?"
+      ],
+      "pierre": [
+        "Je suis encore là grâce à une fiole, pas grâce à un super-pouvoir.",
+        "Je n’ai jamais été qu’un villageois. Et c’est déjà bien."
+      ],
+      "theo": [
+        "Plus de loups dans la nuit. Plus de fusil non plus.",
+        "Ferme le carnet pour de vrai. Après, on pourra dormir."
+      ]
+    }
+  },
+  "nights": [
+    {
+      "id": 1,
+      "killed": [],
+      "saved": ["pierre"],
+      "hunterShot": null,
+      "witchKill": null,
+      "lines": [
+        "La nuit tombe sur Clairval.",
+        "Tout le monde ferme les yeux… sauf les loups.",
+        "Les loups-garous se réveillent.",
+        "Ils se regardent. Ils choisissent.",
+        "Des pas vers la maison de Pierre…",
+        "Chez Odette, un bouchon saute.",
+        "Une lumière verte.",
+        "Le matin arrive.",
+        "Pierre est encore là. Il tousse. Il a un goût d’herbes à la bouche."
+      ]
+    },
+    {
+      "id": 2,
+      "killed": ["jeanne"],
+      "saved": [],
+      "hunterShot": null,
+      "witchKill": null,
+      "lines": [
+        "Les loups se réunissent encore.",
+        "Cette fois, plus de lumière verte.",
+        "Une porte s’ouvre sans bruit.",
+        "Jeanne n’est plus là ce matin.",
+        "Sa maison est ouverte. Sa robe jaune est restée au clou.",
+        "Gaston serre son fusil."
+      ]
+    },
+    {
+      "id": 3,
+      "killed": ["elise"],
+      "saved": [],
+      "hunterShot": null,
+      "witchKill": "marc",
+      "lines": [
+        "Les loups n’aiment pas ceux qui voient trop clair.",
+        "Élise n’ouvrira plus sa boule.",
+        "Le verre est fêlé, sur la table.",
+        "Puis une fiole noire se brise.",
+        "Marc s’effondre au milieu du chemin.",
+        "Au matin : Élise et Marc ne sont plus là."
+      ]
+    },
+    {
+      "id": 4,
+      "killed": ["gaston"],
+      "saved": [],
+      "hunterShot": "hugo",
+      "witchKill": null,
+      "lines": [
+        "Le dernier loup n’a plus de frère.",
+        "Il choisit le chasseur.",
+        "Le fusil part.",
+        "Deux chutes dans l’herbe.",
+        "Gaston. Hugo.",
+        "Le village est presque vide. Les rôles, eux, n’ont pas bougé."
+      ]
+    }
+  ],
+  "afterNights": [
+    "Les loups sont tombés. Il reste à nommer les vivants et ceux qui ne sont plus là.",
+    "C’est le moment. Ton carnet est encore ouvert."
+  ],
+  "logic": [
+    "Hugo et Marc se donnent le même alibi (moulin) : signature des deux loups.",
+    "Élise (voyante) désigne le gilet brun près du puits = Hugo, puis confirme Marc la nuit 2.",
+    "Lili (petite fille) a vu deux ombres complices à la grange, gilet sombre.",
+    "Odette annonce deux fioles ; la verte sauve Pierre nuit 1 ; la noire endort Marc nuit 3.",
+    "Gaston annonce le fusil ; il disparaît nuit 4 et emporte Hugo.",
+    "Pierre, Jeanne, Théo n'ont que des observations. Jeanne disparaît en villageoise. Pierre est visé donc pas loup."
+  ]
+}

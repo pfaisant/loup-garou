@@ -1,0 +1,1059 @@
+import {
+  TILE, C, drawGrass, drawFlowers, drawPath, drawWater, drawTree, drawBush,
+  drawFenceH, drawFenceV, drawWell, drawHouse, drawMill, drawGrave, drawSign,
+  drawHerb, drawActor, drawPrompt, PLAYER_LOOK,
+} from './sprites.js'
+
+const VIEW_W = 240
+let VIEW_H = 160
+const COLS = 30
+const ROWS = 22
+
+const $ = (id) => document.getElementById(id)
+const canvas = $('view')
+const ctx = canvas.getContext('2d')
+ctx.imageSmoothingEnabled = false
+
+const keys = new Set()
+const pad = new Set()
+let coarse = false
+
+const Sfx = {
+  ctx: null,
+  muted: false,
+  theme: 'off',
+  timer: 0,
+  step: 0,
+  nodes: [],
+  ensure() {
+    if (!this.ctx) this.ctx = new AudioContext()
+    if (this.ctx.state === 'suspended') this.ctx.resume()
+    return this.ctx
+  },
+  tone(freq, dur, type = 'triangle', vol = 0.03) {
+    if (this.muted) return
+    const ac = this.ensure()
+    if (!ac || !freq) return
+    const o = ac.createOscillator()
+    const g = ac.createGain()
+    o.type = type
+    o.frequency.value = freq
+    g.gain.value = vol
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur)
+    o.connect(g)
+    g.connect(ac.destination)
+    o.start()
+    o.stop(ac.currentTime + dur)
+  },
+  talk() {},
+  step() {},
+  ok() {
+    this.tone(392, 0.09, 'triangle', 0.04)
+    setTimeout(() => this.tone(523, 0.12, 'triangle', 0.04), 90)
+  },
+  night() {
+    this.setTheme('night')
+  },
+  win() {
+    this.setTheme('off')
+    ;[392, 494, 587, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.05), i * 130))
+  },
+  setMuted(on) {
+    this.muted = on
+    if (on) this.stopLoop()
+    else if (this.theme && this.theme !== 'off') this.startLoop()
+  },
+  setTheme(name) {
+    if (this.theme === name) return
+    this.theme = name
+    this.step = 0
+    if (this.muted || name === 'off') this.stopLoop()
+    else this.startLoop()
+  },
+  stopLoop() {
+    if (this.timer) {
+      clearInterval(this.timer)
+      this.timer = 0
+    }
+  },
+  startLoop() {
+    this.stopLoop()
+    if (this.muted || this.theme === 'off') return
+    this.ensure()
+    const beat = this.theme === 'night' ? 420 : 340
+    this.timer = setInterval(() => this.tickMusic(), beat)
+    this.tickMusic()
+  },
+  tickMusic() {
+    if (this.muted || !this.ctx) return
+    const day = [
+      392, 0, 523, 0, 659, 523, 392, 0,
+      440, 0, 523, 659, 784, 659, 523, 0,
+      392, 523, 659, 0, 523, 440, 392, 0,
+      330, 392, 523, 659, 523, 392, 330, 0,
+    ]
+    const night = [
+      220, 0, 262, 0, 330, 262, 220, 0,
+      196, 0, 220, 262, 294, 262, 220, 0,
+      175, 0, 220, 0, 262, 220, 175, 0,
+      196, 220, 262, 0, 220, 196, 175, 0,
+    ]
+    const pat = this.theme === 'night' ? night : day
+    const freq = pat[this.step % pat.length]
+    this.step += 1
+    if (!freq) return
+    const vol = this.theme === 'night' ? 0.016 : 0.02
+    this.tone(freq, this.theme === 'night' ? 0.38 : 0.28, 'triangle', vol)
+    if (this.step % 8 === 1) this.tone(freq / 2, 0.5, 'sine', vol * 0.45)
+  },
+}
+
+const state = {
+  mode: 'title',
+  level: null,
+  day: 1,
+  nightIndex: 0,
+  guesses: 0,
+  people: [],
+  dead: new Set(),
+  heard: new Set(),
+  heardDay: {},
+  log: [],
+  bookTab: 'notes',
+  player: { x: 15 * TILE, y: 18 * TILE, dir: 3, moving: false },
+  ground: null,
+  solid: null,
+  props: [],
+  cam: { x: 0, y: 0 },
+  tick: 0,
+  acc: 0,
+  last: 0,
+  dialog: null,
+  nearby: null,
+  nightLine: 0,
+  nightShown: '',
+  typeAcc: 0,
+}
+
+function roleLabel(id) {
+  return state.level.composition.find((r) => r.id === id)?.label || id
+}
+
+function inBounds(tx, ty) {
+  return tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS
+}
+
+function tileAt(px, py) {
+  return { tx: Math.floor(px / TILE), ty: Math.floor(py / TILE) }
+}
+
+function buildWorld() {
+  const ground = new Uint8Array(COLS * ROWS) // 0 grass, 1 path, 2 water, 3 flowers
+  const solid = new Uint8Array(COLS * ROWS)
+  const gi = (x, y) => y * COLS + x
+  const props = []
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const edge = x < 2 || y < 2 || x > COLS - 3 || y > ROWS - 3
+      if (edge) {
+        solid[gi(x, y)] = 1
+        if (x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1) props.push({ type: 'tree', x, y })
+        else if ((x + y) % 3 === 0) props.push({ type: 'bush', x, y })
+        else props.push({ type: 'tree', x, y })
+      } else if (x >= 26 && y >= 4 && y <= 14) {
+        ground[gi(x, y)] = 2
+        solid[gi(x, y)] = 1
+      } else if ((x >= 21 && x <= 24 && y >= 15 && y <= 17) || (x >= 4 && x <= 7 && y >= 4 && y <= 5)) {
+        ground[gi(x, y)] = 3
+      }
+    }
+  }
+
+  const path = (x, y) => {
+    if (!inBounds(x, y) || solid[gi(x, y)]) return
+    ground[gi(x, y)] = 1
+  }
+  for (let y = 8; y <= 18; y++) path(15, y)
+  for (let x = 8; x <= 21; x++) path(x, 10)
+  for (let x = 8; x <= 18; x++) path(x, 14)
+  for (let y = 8; y <= 14; y++) path(8, y)
+  for (let y = 8; y <= 12; y++) path(21, y)
+  path(15, 9); path(14, 10); path(16, 10); path(15, 11)
+
+  function stampSolid(x, y, w, h) {
+    for (let iy = 0; iy < h; iy++) {
+      for (let ix = 0; ix < w; ix++) {
+        if (inBounds(x + ix, y + iy)) solid[gi(x + ix, y + iy)] = 1
+      }
+    }
+  }
+
+  const houses = [
+    { type: 'house', x: 3, y: 6, w: 4, h: 3, variant: 1 },
+    { type: 'house', x: 21, y: 5, w: 4, h: 3, variant: 0 },
+    { type: 'house', x: 3, y: 12, w: 4, h: 3, variant: 0 },
+    { type: 'mill', x: 21, y: 11, w: 3, h: 3, variant: 2 },
+  ]
+  for (const h of houses) {
+    stampSolid(h.x, h.y, h.w, h.h)
+    props.push(h)
+  }
+  stampSolid(14, 8, 2, 2)
+  props.push({ type: 'well', x: 14, y: 8 })
+  stampSolid(22, 8, 1, 1)
+  props.push({ type: 'herb', x: 22, y: 8 })
+  props.push({ type: 'sign', x: 13, y: 18 })
+  stampSolid(13, 18, 1, 1)
+  for (let x = 10; x <= 12; x++) {
+    props.push({ type: 'fenceH', x, y: 16 })
+    stampSolid(x, 16, 1, 1)
+  }
+  for (let x = 17; x <= 19; x++) {
+    props.push({ type: 'fenceH', x, y: 16 })
+    stampSolid(x, 16, 1, 1)
+  }
+
+  state.ground = ground
+  state.solid = solid
+  state.props = props
+}
+
+function blockedPixel(px, py) {
+  const { tx, ty } = tileAt(px, py)
+  if (!inBounds(tx, ty)) return true
+  if (state.solid[ty * COLS + tx]) return true
+  return false
+}
+
+function playerBlocked(nx, ny) {
+  const box = [
+    [nx + 4, ny + 11],
+    [nx + 11, ny + 11],
+    [nx + 4, ny + 15],
+    [nx + 11, ny + 15],
+  ]
+  return box.some(([x, y]) => blockedPixel(x, y))
+}
+
+function isPath(tx, ty) {
+  return inBounds(tx, ty) && state.ground[ty * COLS + tx] === 1
+}
+
+function living(id) {
+  return !state.dead.has(id)
+}
+
+function personAt(id) {
+  return state.people.find((p) => p.id === id)
+}
+
+function currentLines(person) {
+  if (state.dead.has(person.id)) return [person.examine]
+  const days = state.level.days
+  const d = String(Math.min(state.day, 5))
+  return days[d]?.[person.id] || days['1'][person.id]
+}
+
+function heardKey(person) {
+  return `${person.id}:${state.dead.has(person.id) ? 'dead' : state.day}`
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function rememberTalk(entry) {
+  if (state.log.some((e) => e.key === entry.key)) return
+  state.log.push(entry)
+}
+
+function allQuestioned() {
+  return state.level.people.every((p) => [...state.heard].some((k) => k.startsWith(`${p.id}:`)))
+}
+
+function nearbyPerson() {
+  const px = state.player.x + 8
+  const py = state.player.y + 12
+  let best = null
+  let bestD = 22
+  for (const p of state.people) {
+    const cx = p.x + 8
+    const cy = p.y + 12
+    const d = Math.hypot(px - cx, py - cy)
+    if (d < bestD) {
+      bestD = d
+      best = p
+    }
+  }
+  return best
+}
+
+function facingOk(p) {
+  const dx = p.x + 8 - (state.player.x + 8)
+  const dy = p.y + 12 - (state.player.y + 12)
+  const dir = state.player.dir
+  if (dir === 0 && dy >= -4) return true
+  if (dir === 3 && dy <= 4) return true
+  if (dir === 1 && dx <= 4) return true
+  if (dir === 2 && dx >= -4) return true
+  return Math.hypot(dx, dy) < 16
+}
+
+function openDialog(person) {
+  const lines = currentLines(person)
+  state.dialog = {
+    who: state.dead.has(person.id) ? `${person.name} — silence` : person.name,
+    lines,
+    i: 0,
+    shown: '',
+    full: lines[0],
+  }
+  const key = heardKey(person)
+  state.heard.add(key)
+  rememberTalk({
+    key,
+    day: state.day,
+    kind: state.dead.has(person.id) ? 'examine' : 'talk',
+    name: person.name,
+    lines,
+  })
+  show('dialog')
+  $('dlgWho').textContent = state.dialog.who
+  $('dlgText').textContent = ''
+}
+
+function advanceDialog() {
+  const d = state.dialog
+  if (!d) return
+  if (d.shown.length < d.full.length) {
+    d.shown = d.full
+    $('dlgText').textContent = d.shown
+    return
+  }
+  d.i += 1
+  if (d.i >= d.lines.length) {
+    const justUnlocked = allQuestioned() && !state.bookReady
+    state.dialog = null
+    hide('dialog')
+    refreshHud()
+    if (justUnlocked) {
+      state.bookReady = true
+      state.dialog = {
+        who: 'Maître du jeu',
+        lines: ['Tu as écouté les neuf. Tu peux voter dès que tes neuf rôles collent. Le carnet, tu l’avais déjà !'],
+        i: 0,
+        shown: '',
+        full: 'Tu as écouté les neuf. Tu peux voter dès que tes neuf rôles collent. Le carnet, tu l’avais déjà !',
+      }
+      show('dialog')
+      $('dlgWho').textContent = state.dialog.who
+      $('dlgText').textContent = ''
+    }
+    return
+  }
+  d.full = d.lines[d.i]
+  d.shown = ''
+  $('dlgText').textContent = ''
+}
+
+function tryTalk() {
+  if (state.mode !== 'play') return
+  if (state.dialog) {
+    advanceDialog()
+    return
+  }
+  const p = nearbyPerson()
+  if (p && facingOk(p)) openDialog(p)
+}
+
+function show(id) { $(id).hidden = false }
+function hide(id) { $(id).hidden = true }
+
+function setMode(mode) {
+  state.mode = mode
+  for (const id of ['title', 'notebook', 'result', 'night', 'win', 'dialog', 'hud']) hide(id)
+  if (mode === 'title') show('title')
+  if (mode === 'play') show('hud')
+  if (mode === 'notebook') show('notebook')
+  if (mode === 'result') show('result')
+  if (mode === 'night') show('night')
+  if (mode === 'win') show('win')
+  refreshHud()
+}
+
+function heardPerson(p) {
+  return [...state.heard].some((k) => k.startsWith(`${p.id}:`))
+}
+
+function refreshHud() {
+  const n = state.heard.size
+  $('hudDay').textContent = `Jour ${state.day} · ${n} indice${n > 1 ? 's' : ''}`
+  const book = $('btnBook')
+  book.hidden = state.mode !== 'play'
+  if (coarse) {
+    $('touch').hidden = state.mode !== 'play'
+    fit()
+  }
+}
+
+function fit() {
+  const app = $('app')
+  const portrait = app.clientHeight > app.clientWidth + 40
+  VIEW_H = portrait ? 240 : 160
+  if (canvas.height !== VIEW_H) {
+    canvas.height = VIEW_H
+    ctx.imageSmoothingEnabled = false
+  }
+  const maxW = Math.max(160, app.clientWidth)
+  const maxH = Math.max(120, app.clientHeight)
+  const s = Math.min(maxW / VIEW_W, maxH / VIEW_H)
+  const stage = $('stage')
+  stage.style.width = `${Math.round(VIEW_W * s)}px`
+  stage.style.height = `${Math.round(VIEW_H * s)}px`
+}
+
+function spawnPeople(level) {
+  state.people = level.people.map((p) => ({
+    ...p,
+    x: p.tx * TILE,
+    y: p.ty * TILE,
+    frame: 0,
+    guess: '',
+    sure: 'none',
+  }))
+}
+
+function resetGame(level) {
+  state.level = level
+  state.day = 1
+  state.nightIndex = 0
+  state.guesses = 0
+  state.dead = new Set()
+  state.heard = new Set()
+  state.log = []
+  state.bookTab = 'notes'
+  state.bookReady = false
+  state.player = { x: 15 * TILE, y: 18 * TILE, dir: 3, moving: false }
+  state.dialog = null
+  spawnPeople(level)
+  buildWorld()
+}
+
+function compositionCounts(guess) {
+  const counts = {}
+  for (const r of state.level.composition) counts[r.id] = 0
+  for (const id of Object.values(guess)) {
+    if (id) counts[id] = (counts[id] || 0) + 1
+  }
+  return counts
+}
+
+function showBookTab(tab) {
+  state.bookTab = tab
+  const notes = tab === 'notes'
+  $('tabNotes').classList.toggle('on', notes)
+  $('tabLog').classList.toggle('on', !notes)
+  $('paneNotes').hidden = !notes
+  $('paneLog').hidden = notes
+  if (!notes) renderHistory()
+}
+
+function renderHistory() {
+  const el = $('history')
+  if (!state.log.length) {
+    el.innerHTML = '<p class="empty">Personne n’a encore parlé. Dès que tu écoutes quelqu’un, ses phrases s’écrivent ici.</p>'
+    return
+  }
+  let html = ''
+  let lastHead = ''
+  for (const e of state.log) {
+    const head = e.kind === 'night' ? `Nuit ${e.day}` : `Jour ${e.day}`
+    if (head !== lastHead) {
+      html += `<h3>${escapeHtml(head)}</h3>`
+      lastHead = head
+    }
+    const extra = e.kind === 'examine' ? ' — plus là' : e.kind === 'night' ? '' : ''
+    html += `<article class="hist">
+      <div class="who">${escapeHtml(e.name)}${extra}</div>
+      ${e.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
+    </article>`
+  }
+  el.innerHTML = html
+}
+
+function renderNotebook() {
+  const lvl = state.level
+  const talked = state.people.filter(heardPerson).length
+  $('bookMeta').textContent = `Jour ${state.day} · vote ${state.guesses + 1} · ${talked}/9 écoutés · ${state.log.length} souvenir${state.log.length > 1 ? 's' : ''}`
+  $('bookComp').innerHTML = lvl.composition
+    .map((r) => `<span style="border-color:${r.color}">${r.count} ${r.label}</span>`)
+    .join('')
+  const select = (current) => {
+    const opts = ['<option value="">— rôle —</option>']
+    for (const r of lvl.composition) {
+      const extra = r.count > 1 ? ` (×${r.count})` : ''
+      opts.push(`<option value="${r.id}"${current === r.id ? ' selected' : ''}>${r.label}${extra}</option>`)
+    }
+    return `<select data-role>${opts.join('')}</select>`
+  }
+  const sureBtn = (val, cur) => {
+    const labels = { none: '?', hint: '~', sure: '!' }
+    const titles = { none: 'Je n’en sais rien', hint: 'J’ai un indice', sure: 'Je suis sûr' }
+    return `<button type="button" class="sure ${val}${cur === val ? ' on' : ''}" data-sure="${val}" title="${titles[val]}">${labels[val]}</button>`
+  }
+  $('people').innerHTML = state.people
+    .map((p) => {
+      const dead = state.dead.has(p.id)
+      const heard = heardPerson(p)
+      const sure = p.sure || 'none'
+      return `<div class="person ${dead ? 'dead' : ''} sure-${sure}" data-id="${p.id}">
+        <canvas class="mini" width="16" height="16"></canvas>
+        <div>
+          <div class="nm">${p.name}</div>
+          <div class="st">${dead ? 'parti' : p.job}${heard ? ' · écouté' : ' · pas encore'}</div>
+        </div>
+        <div class="picks">
+          ${select(p.guess || '')}
+          <div class="sures">${sureBtn('none', sure)}${sureBtn('hint', sure)}${sureBtn('sure', sure)}</div>
+        </div>
+      </div>`
+    })
+    .join('')
+  for (const row of $('people').querySelectorAll('.person')) {
+    const p = personAt(row.dataset.id)
+    const c = row.querySelector('canvas')
+    const cctx = c.getContext('2d')
+    cctx.imageSmoothingEnabled = false
+    cctx.clearRect(0, 0, 16, 16)
+    drawActor(cctx, 0, 0, p.look, 0, 0, state.dead.has(p.id))
+    const sel = row.querySelector('select')
+    sel.value = p.guess || ''
+    const paintSure = () => {
+      row.classList.remove('sure-none', 'sure-hint', 'sure-sure')
+      row.classList.add(`sure-${p.sure || 'none'}`)
+      for (const b of row.querySelectorAll('[data-sure]')) {
+        b.classList.toggle('on', b.dataset.sure === p.sure)
+      }
+    }
+    sel.addEventListener('change', () => {
+      p.guess = sel.value
+      if (p.guess && p.sure === 'none') p.sure = 'hint'
+      paintSure()
+      validateNotebook()
+    })
+    for (const b of row.querySelectorAll('[data-sure]')) {
+      b.addEventListener('click', () => {
+        p.sure = b.dataset.sure
+        paintSure()
+      })
+    }
+  }
+  validateNotebook()
+  showBookTab(state.bookTab || 'notes')
+}
+
+function collectGuess() {
+  const guess = {}
+  for (const p of state.people) guess[p.id] = p.guess || ''
+  return guess
+}
+
+function validateNotebook() {
+  const guess = collectGuess()
+  const counts = compositionCounts(guess)
+  const missing = state.people.filter((p) => !p.guess).length
+  const bad = []
+  for (const r of state.level.composition) {
+    if ((counts[r.id] || 0) !== r.count) bad.push(r.label)
+  }
+  const warn = $('bookWarn')
+  const btn = $('btnSubmit')
+  if (missing) {
+    warn.textContent = `Tu peux noter. Encore ${missing} nom${missing > 1 ? 's' : ''} sans rôle pour voter.`
+    btn.disabled = true
+  } else if (bad.length) {
+    warn.textContent = 'Pour voter, il faut exactement : ' + bad.join(', ') + '.'
+    btn.disabled = true
+  } else if (!allQuestioned()) {
+    warn.textContent = 'Tu n’as pas encore tout écouté. Tu peux voter quand même.'
+    btn.disabled = false
+  } else {
+    warn.textContent = 'Les neuf cases sont remplies. À toi de voter.'
+    btn.disabled = false
+  }
+}
+
+function scoreGuess(guess) {
+  let n = 0
+  for (const p of state.people) if (guess[p.id] === p.role) n += 1
+  return n
+}
+
+function submitVote() {
+  const guess = collectGuess()
+  const n = scoreGuess(guess)
+  state.guesses += 1
+  Sfx.ok()
+  if (n === 9) {
+    $('winRoles').innerHTML = state.people
+      .map((p) => `${p.name} — ${roleLabel(p.role)}`)
+      .join('<br>')
+    setMode('win')
+    Sfx.win()
+    return
+  }
+  $('resTitle').textContent = `${n} / 9`
+  $('resText').textContent =
+    n === 0
+      ? 'Aucun rôle juste. Reprends tes notes, puis la nuit arrive.'
+      : n < 5
+        ? 'Quelques noms collent. Les autres, c’est encore flou.'
+        : 'Tu approches ! Je ne te dirai pas lesquels.'
+  const moreNight = state.nightIndex < state.level.nights.length
+  $('btnNight').textContent = moreNight ? 'C’est la nuit' : 'Continuer'
+  setMode('result')
+}
+
+function startNight() {
+  const nights = state.level.nights
+  if (state.nightIndex >= nights.length) {
+    state.day = 5
+    rememberTalk({
+      key: 'after-nights',
+      day: 5,
+      kind: 'talk',
+      name: 'Maître du jeu',
+      lines: [...state.level.afterNights],
+    })
+    state.dialog = {
+      who: 'Maître du jeu',
+      lines: state.level.afterNights,
+      i: 0,
+      shown: '',
+      full: state.level.afterNights[0],
+    }
+    setMode('play')
+    show('dialog')
+    $('dlgWho').textContent = state.dialog.who
+    $('dlgText').textContent = ''
+    return
+  }
+  const night = nights[state.nightIndex]
+  state.nightLine = 0
+  state.nightShown = ''
+  state.typeAcc = 0
+  setMode('night')
+  $('nightText').textContent = ''
+  Sfx.night()
+  state._night = night
+}
+
+function finishNight() {
+  const night = state._night
+  for (const id of night.killed || []) state.dead.add(id)
+  for (const id of night.saved || []) { /* flavour only */ }
+  if (night.witchKill) state.dead.add(night.witchKill)
+  if (night.hunterShot) state.dead.add(night.hunterShot)
+  rememberTalk({
+    key: `night:${night.id}`,
+    day: night.id,
+    kind: 'night',
+    name: 'Maître du jeu',
+    lines: [...night.lines],
+  })
+  state.nightIndex += 1
+  state.day += 1
+  state._night = null
+  Sfx.setTheme('day')
+  setMode('play')
+}
+
+function stepNight(dt) {
+  const night = state._night
+  if (!night) return
+  const full = night.lines[state.nightLine]
+  if (state.nightShown.length < full.length) {
+    state.typeAcc += dt
+    while (state.typeAcc > 28 && state.nightShown.length < full.length) {
+      state.typeAcc -= 28
+      state.nightShown += full[state.nightShown.length]
+    }
+    $('nightText').textContent = state.nightShown
+  }
+}
+
+function nextNightLine() {
+  const night = state._night
+  if (!night) return
+  const full = night.lines[state.nightLine]
+  if (state.nightShown.length < full.length) {
+    state.nightShown = full
+    $('nightText').textContent = full
+    return
+  }
+  if (state.nightLine + 1 < night.lines.length) {
+    state.nightLine += 1
+    state.nightShown = ''
+    state.typeAcc = 0
+    $('nightText').textContent = ''
+    return
+  }
+  finishNight()
+}
+
+function physics() {
+  if (state.mode !== 'play' || state.dialog) {
+    state.player.moving = false
+    return
+  }
+  let dx = 0
+  let dy = 0
+  if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A') || keys.has('q') || keys.has('Q') || pad.has('l')) dx -= 1
+  if (keys.has('ArrowRight') || keys.has('d') || keys.has('D') || pad.has('r')) dx += 1
+  if (keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has('z') || keys.has('Z') || pad.has('u')) dy -= 1
+  if (keys.has('ArrowDown') || keys.has('s') || keys.has('S') || pad.has('d')) dy += 1
+  if (dx && dy) {
+    dx = Math.sign(dx)
+    dy = Math.sign(dy)
+  }
+  state.player.moving = Boolean(dx || dy)
+  if (dx < 0) state.player.dir = 1
+  else if (dx > 0) state.player.dir = 2
+  else if (dy < 0) state.player.dir = 3
+  else if (dy > 0) state.player.dir = 0
+  if (dx || dy) {
+    const nx = state.player.x + dx
+    const ny = state.player.y + dy
+    if (dx && !playerBlocked(state.player.x + dx, state.player.y)) state.player.x += dx
+    if (dy && !playerBlocked(state.player.x, state.player.y + dy)) state.player.y += dy
+    void nx
+    void ny
+  }
+  state.player.x = Math.max(TILE, Math.min(state.player.x, COLS * TILE - TILE * 2))
+  state.player.y = Math.max(TILE, Math.min(state.player.y, ROWS * TILE - TILE * 2))
+}
+
+function camera() {
+  let cx = state.player.x + 8 - VIEW_W / 2
+  let cy = state.player.y + 8 - VIEW_H / 2
+  cx = Math.max(0, Math.min(cx, COLS * TILE - VIEW_W))
+  cy = Math.max(0, Math.min(cy, ROWS * TILE - VIEW_H))
+  state.cam.x = cx | 0
+  state.cam.y = cy | 0
+}
+
+function drawWorld() {
+  const { x: camX, y: camY } = state.cam
+  const t0 = Math.floor(camX / TILE)
+  const t1 = Math.floor(camY / TILE)
+  const t2 = Math.ceil((camX + VIEW_W) / TILE)
+  const t3 = Math.ceil((camY + VIEW_H) / TILE)
+  for (let ty = t1; ty < t3; ty++) {
+    for (let tx = t0; tx < t2; tx++) {
+      if (!inBounds(tx, ty)) continue
+      const gx = tx * TILE - camX
+      const gy = ty * TILE - camY
+      const g = state.ground[ty * COLS + tx]
+      if (g === 1) drawPath(ctx, gx, gy, tx, ty, isPath)
+      else if (g === 2) drawWater(ctx, gx, gy, state.tick)
+      else if (g === 3) drawFlowers(ctx, gx, gy, tx, ty)
+      else drawGrass(ctx, gx, gy, tx, ty)
+    }
+  }
+
+  const drawables = []
+  for (const p of state.props) {
+    drawables.push({ y: p.y * TILE + (p.h ? p.h * TILE : TILE), p })
+  }
+  for (const person of state.people) {
+    drawables.push({ y: person.y + 16, person })
+  }
+  drawables.push({ y: state.player.y + 16, player: true })
+  drawables.sort((a, b) => a.y - b.y)
+
+  for (const d of drawables) {
+    if (d.p) {
+      const x = d.p.x * TILE - camX
+      const y = d.p.y * TILE - camY
+      if (d.p.type === 'tree') drawTree(ctx, x, y)
+      else if (d.p.type === 'bush') drawBush(ctx, x, y)
+      else if (d.p.type === 'fenceH') drawFenceH(ctx, x, y)
+      else if (d.p.type === 'fenceV') drawFenceV(ctx, x, y)
+      else if (d.p.type === 'well') drawWell(ctx, x, y)
+      else if (d.p.type === 'house') drawHouse(ctx, x, y, d.p.w, d.p.h, d.p.variant)
+      else if (d.p.type === 'mill') drawMill(ctx, x, y, state.tick)
+      else if (d.p.type === 'sign') drawSign(ctx, x, y)
+      else if (d.p.type === 'herb') drawHerb(ctx, x, y)
+      else if (d.p.type === 'grave') drawGrave(ctx, x, y)
+    } else if (d.person) {
+      const fr = ((state.tick / 24) | 0)
+      drawActor(
+        ctx,
+        d.person.x - camX,
+        d.person.y - camY,
+        d.person.look,
+        d.person.dir,
+        fr,
+        state.dead.has(d.person.id)
+      )
+    } else if (d.player) {
+      const fr = state.player.moving ? ((state.tick / 8) | 0) : 0
+      drawActor(ctx, state.player.x - camX, state.player.y - camY, PLAYER_LOOK, state.player.dir, fr, false)
+    }
+  }
+
+  const near = nearbyPerson()
+  state.nearby = near
+  if (state.mode === 'play' && !state.dialog && near && facingOk(near)) {
+    drawPrompt(ctx, near.x - camX, near.y - camY, state.tick)
+  }
+
+  if (state.mode === 'play') {
+    ctx.font = '8px monospace'
+    ctx.textAlign = 'center'
+    ctx.lineWidth = 3
+    for (const p of state.people) {
+      const lx = p.x - camX + 8
+      const ly = p.y - camY - 2
+      const heard = heardPerson(p)
+      const mark = !heard ? '?' : p.sure === 'sure' ? '!' : p.sure === 'hint' ? '~' : ''
+      const label = p === near ? p.name : mark
+      if (!label) continue
+      ctx.strokeStyle = C.ink
+      ctx.strokeText(label, lx, ly)
+      ctx.fillStyle = !heard ? '#f0d030' : p.sure === 'sure' ? '#7dff7a' : p.sure === 'hint' ? '#f0d030' : C.white
+      ctx.fillText(label, lx, ly)
+    }
+    ctx.textAlign = 'left'
+  }
+}
+
+function typeDialog(dt) {
+  const d = state.dialog
+  if (!d || (state.mode !== 'play' && state.mode !== 'howto')) return
+  if (d.shown.length >= d.full.length) return
+  state.typeAcc = (state.typeAcc || 0) + dt
+  while (state.typeAcc > 14 && d.shown.length < d.full.length) {
+    state.typeAcc -= 14
+    d.shown += d.full[d.shown.length]
+  }
+  $('dlgText').textContent = d.shown
+}
+
+function loop(ts) {
+  if (!state.last) state.last = ts
+  let dt = ts - state.last
+  state.last = ts
+  if (dt > 50) dt = 50
+  state.acc += dt
+  while (state.acc >= 16) {
+    state.acc -= 16
+    state.tick += 1
+    physics()
+  }
+  camera()
+  ctx.fillStyle = C.grass
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H)
+  if (state.mode === 'play' || state.mode === 'notebook') drawWorld()
+  else {
+    ctx.fillStyle = '#0c140c'
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H)
+  }
+  typeDialog(dt)
+  if (state.mode === 'night') stepNight(dt)
+  requestAnimationFrame(loop)
+}
+
+function beginIntro(level) {
+  resetGame(level)
+  Sfx.setTheme('day')
+  setMode('play')
+  state.dialog = {
+    who: 'Maître du jeu',
+    lines: level.intro,
+    i: 0,
+    shown: '',
+    full: level.intro[0],
+  }
+  show('dialog')
+  $('dlgWho').textContent = state.dialog.who
+  $('dlgText').textContent = ''
+}
+
+function howTo() {
+  const lines = [
+    'Neuf habitants. Composition connue : 2 loups, 3 villageois, une voyante, une sorcière, un chasseur, une petite fille.',
+    'Parle à tout le monde. Les loups se connaissent et mentent. Les autres disent vrai, parfois un peu en cachette.',
+    'Le carnet est ouvert dès le début. Tu notes un rôle, et si tu es sûr, si tu as un indice, ou si tu n’en sais rien.',
+    'Quand tu votes, je compte les justes — je ne dis pas lesquels. Puis c’est la nuit : les loups choisissent, la sorcière peut soigner ou endormir, le chasseur tire s’il tombe.',
+    'Ceux qui ne sont plus là gardent leur rôle. Tu votes encore, jusqu’à 9/9.',
+    'Clavier : flèches, WASD ou ZQSD. Espace pour parler, C pour le carnet. Téléphone : le pavé et A.',
+  ]
+  state.dialog = { who: 'Règles', lines, i: 0, shown: '', full: lines[0] }
+  hide('title')
+  show('dialog')
+  show('hud')
+  $('hudDay').textContent = 'Règles'
+  $('dlgWho').textContent = 'Règles'
+  $('dlgText').textContent = ''
+  state.mode = 'howto'
+}
+
+function bind() {
+  window.addEventListener('keydown', (e) => {
+    keys.add(e.key)
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault()
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
+      if (state.mode === 'howto') {
+        const d = state.dialog
+        if (d && d.shown.length < d.full.length) {
+          d.shown = d.full
+          $('dlgText').textContent = d.shown
+        } else if (d && d.i + 1 < d.lines.length) {
+          d.i += 1
+          d.full = d.lines[d.i]
+          d.shown = ''
+          $('dlgText').textContent = ''
+        } else {
+          state.dialog = null
+          hide('dialog')
+          setMode('title')
+        }
+        return
+      }
+      if (state.mode === 'night') nextNightLine()
+      else if (state.mode === 'result') startNight()
+      else tryTalk()
+    }
+    if ((e.key === 'c' || e.key === 'C') && state.mode === 'play') {
+      state.dialog = null
+      hide('dialog')
+      renderNotebook()
+      setMode('notebook')
+    }
+    if (e.key === 'Escape' && state.mode === 'notebook') setMode('play')
+  })
+  window.addEventListener('keyup', (e) => keys.delete(e.key))
+
+  $('btnStart').addEventListener('click', () => {
+    Sfx.ensure()
+    Sfx.setMuted(false)
+    $('btnMute').textContent = 'Musique'
+    beginIntro(state.level)
+  })
+  $('btnHow').addEventListener('click', () => {
+    Sfx.ensure()
+    howTo()
+  })
+  $('btnBook').addEventListener('click', () => {
+    state.dialog = null
+    hide('dialog')
+    renderNotebook()
+    setMode('notebook')
+  })
+  $('tabNotes').addEventListener('click', () => showBookTab('notes'))
+  $('tabLog').addEventListener('click', () => showBookTab('log'))
+  $('btnBookClose').addEventListener('click', () => setMode('play'))
+  $('btnSubmit').addEventListener('click', submitVote)
+  $('btnNight').addEventListener('click', startNight)
+  $('btnNightNext').addEventListener('click', nextNightLine)
+  $('btnReplay').addEventListener('click', () => {
+    resetGame(state.level)
+    Sfx.setTheme('off')
+    setMode('title')
+  })
+  $('btnMute').addEventListener('click', () => {
+    Sfx.setMuted(!Sfx.muted)
+    $('btnMute').textContent = Sfx.muted ? 'Muet' : 'Musique'
+    if (!Sfx.muted) {
+      Sfx.ensure()
+      if (state.mode === 'night') Sfx.setTheme('night')
+      else if (state.mode !== 'title') Sfx.setTheme('day')
+    }
+  })
+  $('dialog').addEventListener('click', () => {
+    if (state.mode === 'howto') {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+      return
+    }
+    tryTalk()
+  })
+  $('btnA').addEventListener('click', () => {
+    Sfx.ensure()
+    if (state.mode === 'night') nextNightLine()
+    else if (state.mode === 'result') startNight()
+    else if (state.mode === 'howto') window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    else tryTalk()
+  })
+
+  for (const b of document.querySelectorAll('#dpad button')) {
+    const dir = b.dataset.dir
+    const on = (e) => {
+      e.preventDefault()
+      pad.add(dir)
+    }
+    const off = (e) => {
+      e.preventDefault()
+      pad.delete(dir)
+    }
+    b.addEventListener('pointerdown', on)
+    b.addEventListener('pointerup', off)
+    b.addEventListener('pointercancel', off)
+    b.addEventListener('pointerleave', off)
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) Sfx.stopLoop()
+    else if (!Sfx.muted && Sfx.theme !== 'off') Sfx.startLoop()
+  })
+  window.addEventListener('resize', fit)
+  window.addEventListener('touchstart', () => {
+    coarse = true
+    $('touch').hidden = false
+    fit()
+  }, { once: true })
+}
+
+async function main() {
+  const level = await fetch('data/clairval.json').then((r) => r.json())
+  state.level = level
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    coarse = true
+    $('touch').hidden = false
+  }
+  bind()
+  fit()
+  setMode('title')
+  requestAnimationFrame(loop)
+}
+
+main().catch((err) => {
+  console.error(err)
+  document.body.textContent = 'Impossible de charger Clairval.'
+})
+
+if (new URLSearchParams(location.search).has('test')) {
+  window.__lougarou = {
+    getState: () => state,
+    talk: tryTalk,
+    setMode,
+    renderNotebook,
+    submitVote,
+    startNight,
+    nextNightLine,
+    allQuestioned,
+    goTo(id) {
+      const p = personAt(id)
+      if (!p) return false
+      state.player.x = p.x
+      state.player.y = p.y + 18
+      state.player.dir = 3
+      return true
+    },
+  }
+}

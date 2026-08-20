@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lg.pfa87.cc/sitemap.xml

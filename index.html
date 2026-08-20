@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Lougarou — Clairval</title>
+  <meta name="description" content="Enquête dans un village style Game Boy. Neuf habitants, des rôles du Loup-Garou, un carnet à la Mastermind." />
+  <meta name="theme-color" content="#0c140c" />
+  <link rel="canonical" href="https://lg.pfa87.cc/" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Lougarou — Clairval" />
+  <meta property="og:description" content="Enquête dans un village style Game Boy. Neuf habitants, des rôles du Loup-Garou, un carnet à la Mastermind." />
+  <meta property="og:url" content="https://lg.pfa87.cc/" />
+  <meta property="og:image" content="https://lg.pfa87.cc/assets/title.jpg" />
+  <link rel="stylesheet" href="game.css?v=3" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="view" width="240" height="160"></canvas>
+      <div id="overlays">
+        <div id="hud" hidden>
+          <div class="chip" id="hudDay">Jour 1</div>
+          <div class="actions">
+            <button type="button" class="chip" id="btnBook" hidden>Carnet</button>
+            <button type="button" class="chip" id="btnMute">Musique</button>
+          </div>
+        </div>
+
+        <div id="dialog" hidden>
+          <div class="who" id="dlgWho"></div>
+          <div class="text" id="dlgText"></div>
+          <div class="next">▼</div>
+        </div>
+      </div>
+    </div>
+
+    <section id="title" class="panel">
+      <div class="art">
+        <div class="veil"></div>
+        <img class="hero" src="assets/hero.png" alt="" />
+      </div>
+      <div class="copy">
+        <h1>LOUGAROU</h1>
+        <p>Le village de Clairval. Neuf visages. Deux loups. Ton carnet.</p>
+        <div class="row">
+          <button type="button" id="btnStart">Enquête</button>
+          <button type="button" id="btnHow">Règles</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="notebook" class="panel" hidden>
+      <h2>Carnet</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab on" id="tabNotes">Notes</button>
+        <button type="button" class="tab" id="tabLog">Historique</button>
+      </div>
+      <p class="meta" id="bookMeta"></p>
+      <div id="paneNotes">
+        <div class="comp" id="bookComp"></div>
+        <p class="legend">? je n’en sais rien · ~ j’ai un indice · ! je suis sûr</p>
+        <div id="people"></div>
+        <p class="warn" id="bookWarn"></p>
+      </div>
+      <div id="paneLog" hidden>
+        <p class="legend">Tout ce que tu as déjà entendu. Tu peux y revenir à tout moment.</p>
+        <div id="history"></div>
+      </div>
+      <div class="bar">
+        <button type="button" id="btnBookClose">Village</button>
+        <button type="button" id="btnSubmit">Je vote</button>
+      </div>
+    </section>
+
+    <section id="result" class="panel" hidden>
+      <div class="art day"></div>
+      <div class="copy">
+        <h2 id="resTitle">0 / 9</h2>
+        <p id="resText"></p>
+        <div class="row">
+          <button type="button" id="btnNight">La nuit tombe</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="night" class="panel" hidden>
+      <div class="art"></div>
+      <div class="copy">
+        <p class="text" id="nightText"></p>
+        <div class="row">
+          <button type="button" id="btnNightNext">Suite</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="win" class="panel" hidden>
+      <div class="art day"></div>
+      <div class="copy">
+        <h2>Clairval respire</h2>
+        <p>Les neuf visages ont le bon rôle. Clairval peut dormir.</p>
+        <div class="roles" id="winRoles"></div>
+        <div class="row">
+          <button type="button" id="btnReplay">Rejouer</button>
+        </div>
+      </div>
+    </section>
+    <div id="touch" hidden>
+      <div id="dpad">
+        <button type="button" class="u" data-dir="u">▲</button>
+        <button type="button" class="l" data-dir="l">◀</button>
+        <button type="button" class="r" data-dir="r">▶</button>
+        <button type="button" class="d" data-dir="d">▼</button>
+      </div>
+      <div></div>
+      <button type="button" id="btnA">A</button>
+    </div>
+  </div>
+  <script type="module" src="game.js?v=3"></script>
+</body>
+</html>
