@@ -14,6 +14,17 @@
   <meta property="og:url" content="https://lg.pfa87.cc/" />
   <meta property="og:image" content="https://lg.pfa87.cc/assets/title.jpg" />
   <link rel="stylesheet" href="game.css?v=5" />
+  <script src="analytics.js" defer></script>
+
+    <style>
+      #consent { position:fixed; z-index:80; left:1rem; right:1rem; bottom:1rem; max-width:36rem; margin:0 auto; padding:1rem 1.15rem; display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1rem; background:#142018; color:#d7e3d7; border:1px solid #2a3a2a; border-radius:12px; font-size:.8125rem; line-height:1.45; }
+      #consent[hidden] { display:none; }
+      #consent p { margin:0; flex:1 1 14rem; }
+      #consent button { font:inherit; font-weight:600; border-radius:8px; padding:.4rem .85rem; cursor:pointer; }
+      #consent [data-consent="granted"] { background:#3d8b4a; color:#fff; border:1px solid transparent; }
+      #consent [data-consent="denied"] { background:transparent; color:#d7e3d7; border:1px solid #2a3a2a; }
+      [data-cookies] { position:fixed; z-index:70; left:.75rem; bottom:.6rem; border:0; background:none; color:#6a7a6a; font:inherit; font-size:.7rem; cursor:pointer; }
+    </style>
 </head>
 <body>
   <div id="app">
@@ -122,5 +133,18 @@
     </div>
   </div>
   <script type="module" src="game.js?v=6"></script>
+
+  <aside id="consent" role="dialog" aria-labelledby="consent-title" hidden aria-hidden="true">
+    <p class="consent-text" id="consent-title">
+      Ce site utilise Google Analytics pour compter les visites. Pas de pub.
+      Accepter place un cookie d'audience ; refuser n'enregistre rien.
+    </p>
+    <div class="consent-buttons">
+      <button type="button" data-consent="denied">Refuser</button>
+      <button type="button" data-consent="granted">Accepter</button>
+    </div>
+  </aside>
+  <button type="button" data-cookies>Cookies</button>
+
 </body>
 </html>
