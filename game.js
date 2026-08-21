@@ -19,45 +19,144 @@ const keys = new Set()
 const pad = new Set()
 let coarse = false
 
+const N = {
+  C3: 130.81, D3: 146.83, E3: 164.81, G3: 196.0, A3: 220.0, B3: 246.94,
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0,
+}
+
+const THEMES = {
+  day: {
+    bpm: 92,
+    filter: 2100,
+    lead: [
+      N.G4, 0, N.B4, N.D5, N.E5, N.D5, N.B4, 0,
+      N.A4, 0, N.B4, N.D5, N.G5, N.E5, N.D5, N.B4,
+      N.G4, N.B4, N.D5, 0, N.B4, N.A4, N.G4, N.E4,
+      N.D4, N.E4, N.G4, N.A4, N.G4, N.E4, N.D4, 0,
+      N.B4, 0, N.D5, N.G5, N.A5, N.G5, N.E5, N.D5,
+      N.B4, N.A4, N.G4, 0, N.E4, N.G4, N.A4, N.B4,
+      N.G4, 0, N.E4, N.D4, N.E4, N.G4, N.B4, N.A4,
+      N.G4, N.D4, N.E4, N.G4, N.D4, N.B3, N.G4, 0,
+    ],
+    bass: [
+      N.G3, 0, N.D4, 0, N.G3, 0, N.D4, 0,
+      N.A3, 0, N.E4, 0, N.A3, 0, N.E4, 0,
+      N.G3, 0, N.D4, 0, N.G3, 0, N.D4, 0,
+      N.C4, 0, N.G3, 0, N.D4, 0, N.G3, 0,
+      N.E3, 0, N.B3, 0, N.E3, 0, N.B3, 0,
+      N.C4, 0, N.G3, 0, N.C4, 0, N.G3, 0,
+      N.G3, 0, N.D4, 0, N.E3, 0, N.B3, 0,
+      N.G3, 0, N.D4, 0, N.G3, 0, N.D3, 0,
+    ],
+    leadType: 'triangle',
+    leadVol: 0.055,
+    bassVol: 0.045,
+    leadDur: 0.28,
+    bassDur: 0.38,
+  },
+  night: {
+    bpm: 64,
+    filter: 900,
+    lead: [
+      N.A3, 0, N.C4, 0, N.E4, N.C4, N.A3, 0,
+      N.G3, 0, N.A3, N.C4, N.D4, N.C4, N.A3, 0,
+      N.E3, 0, N.A3, 0, N.C4, N.A3, N.E3, 0,
+      N.G3, N.A3, N.C4, 0, N.A3, N.G3, N.E3, 0,
+      N.A3, 0, 0, N.C4, N.E4, 0, N.C4, 0,
+      N.D4, 0, N.C4, N.A3, N.G3, 0, N.A3, 0,
+      N.E3, 0, N.G3, 0, N.A3, N.C4, N.A3, 0,
+      N.G3, 0, N.E3, 0, N.A3, 0, 0, 0,
+    ],
+    bass: [
+      N.A3 / 2, 0, 0, 0, N.E3 / 2, 0, N.A3 / 2, 0,
+      N.G3 / 2, 0, 0, 0, N.D3 / 2, 0, N.G3 / 2, 0,
+      N.A3 / 2, 0, 0, 0, N.E3 / 2, 0, N.A3 / 2, 0,
+      N.C3, 0, 0, 0, N.G3 / 2, 0, N.A3 / 2, 0,
+      N.A3 / 2, 0, 0, 0, N.E3 / 2, 0, N.A3 / 2, 0,
+      N.G3 / 2, 0, 0, 0, N.D3 / 2, 0, N.G3 / 2, 0,
+      N.E3 / 2, 0, 0, 0, N.C3, 0, N.E3 / 2, 0,
+      N.A3 / 2, 0, 0, 0, N.E3 / 2, 0, 0, 0,
+    ],
+    leadType: 'sine',
+    leadVol: 0.04,
+    bassVol: 0.035,
+    leadDur: 0.48,
+    bassDur: 0.7,
+  },
+  win: {
+    bpm: 110,
+    filter: 2400,
+    lead: [
+      N.G4, N.B4, N.D5, N.G5, N.E5, N.D5, N.B4, N.G4,
+      N.A4, N.C5, N.E5, N.A5, N.G5, N.E5, N.D5, 0,
+    ],
+    bass: [
+      N.G3, 0, N.D4, 0, N.G3, 0, N.D4, 0,
+      N.C4, 0, N.G3, 0, N.D4, 0, N.G3, 0,
+    ],
+    leadType: 'triangle',
+    leadVol: 0.06,
+    bassVol: 0.04,
+    leadDur: 0.22,
+    bassDur: 0.3,
+  },
+}
+
 const Sfx = {
   ctx: null,
+  master: null,
+  filter: null,
   muted: false,
   theme: 'off',
   timer: 0,
   step: 0,
-  nodes: [],
+  nextTime: 0,
   ensure() {
-    if (!this.ctx) this.ctx = new AudioContext()
+    if (!this.ctx) {
+      this.ctx = new AudioContext()
+      this.master = this.ctx.createGain()
+      this.master.gain.value = 0.85
+      this.filter = this.ctx.createBiquadFilter()
+      this.filter.type = 'lowpass'
+      this.filter.frequency.value = 2000
+      this.filter.Q.value = 0.7
+      this.master.connect(this.filter)
+      this.filter.connect(this.ctx.destination)
+    }
     if (this.ctx.state === 'suspended') this.ctx.resume()
     return this.ctx
   },
-  tone(freq, dur, type = 'triangle', vol = 0.03) {
-    if (this.muted) return
-    const ac = this.ensure()
-    if (!ac || !freq) return
-    const o = ac.createOscillator()
-    const g = ac.createGain()
+  voice(freq, time, dur, type, vol) {
+    if (!freq || this.muted || !this.ctx) return
+    const o = this.ctx.createOscillator()
+    const g = this.ctx.createGain()
     o.type = type
-    o.frequency.value = freq
-    g.gain.value = vol
-    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur)
+    o.frequency.setValueAtTime(freq, time)
+    g.gain.setValueAtTime(0.0001, time)
+    g.gain.exponentialRampToValueAtTime(vol, time + 0.018)
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur)
     o.connect(g)
-    g.connect(ac.destination)
-    o.start()
-    o.stop(ac.currentTime + dur)
+    g.connect(this.master)
+    o.start(time)
+    o.stop(time + dur + 0.03)
+  },
+  tone(freq, dur, type = 'triangle', vol = 0.03) {
+    const ac = this.ensure()
+    if (!ac) return
+    this.voice(freq, ac.currentTime, dur, type, vol)
   },
   talk() {},
   step() {},
   ok() {
-    this.tone(392, 0.09, 'triangle', 0.04)
-    setTimeout(() => this.tone(523, 0.12, 'triangle', 0.04), 90)
+    this.tone(N.G4, 0.1, 'triangle', 0.05)
+    setTimeout(() => this.tone(N.D5, 0.14, 'triangle', 0.05), 90)
   },
   night() {
     this.setTheme('night')
   },
   win() {
-    this.setTheme('off')
-    ;[392, 494, 587, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.05), i * 130))
+    this.setTheme('win')
   },
   setMuted(on) {
     this.muted = on
@@ -65,10 +164,10 @@ const Sfx = {
     else if (this.theme && this.theme !== 'off') this.startLoop()
   },
   setTheme(name) {
-    if (this.theme === name) return
+    if (this.theme === name && this.timer) return
     this.theme = name
     this.step = 0
-    if (this.muted || name === 'off') this.stopLoop()
+    if (this.muted || name === 'off' || !THEMES[name]) this.stopLoop()
     else this.startLoop()
   },
   stopLoop() {
@@ -79,33 +178,33 @@ const Sfx = {
   },
   startLoop() {
     this.stopLoop()
-    if (this.muted || this.theme === 'off') return
-    this.ensure()
-    const beat = this.theme === 'night' ? 420 : 340
-    this.timer = setInterval(() => this.tickMusic(), beat)
-    this.tickMusic()
+    const song = THEMES[this.theme]
+    if (this.muted || !song) return
+    const ac = this.ensure()
+    if (this.filter) this.filter.frequency.setTargetAtTime(song.filter, ac.currentTime, 0.08)
+    this.nextTime = ac.currentTime + 0.05
+    this.step = 0
+    this.timer = setInterval(() => this.pump(), 40)
+    this.pump()
   },
-  tickMusic() {
+  pump() {
     if (this.muted || !this.ctx) return
-    const day = [
-      392, 0, 523, 0, 659, 523, 392, 0,
-      440, 0, 523, 659, 784, 659, 523, 0,
-      392, 523, 659, 0, 523, 440, 392, 0,
-      330, 392, 523, 659, 523, 392, 330, 0,
-    ]
-    const night = [
-      220, 0, 262, 0, 330, 262, 220, 0,
-      196, 0, 220, 262, 294, 262, 220, 0,
-      175, 0, 220, 0, 262, 220, 175, 0,
-      196, 220, 262, 0, 220, 196, 175, 0,
-    ]
-    const pat = this.theme === 'night' ? night : day
-    const freq = pat[this.step % pat.length]
-    this.step += 1
-    if (!freq) return
-    const vol = this.theme === 'night' ? 0.016 : 0.02
-    this.tone(freq, this.theme === 'night' ? 0.38 : 0.28, 'triangle', vol)
-    if (this.step % 8 === 1) this.tone(freq / 2, 0.5, 'sine', vol * 0.45)
+    const song = THEMES[this.theme]
+    if (!song) return
+    const stepDur = 60 / song.bpm / 2
+    const horizon = this.ctx.currentTime + 0.18
+    while (this.nextTime < horizon) {
+      const i = this.step % song.lead.length
+      const lead = song.lead[i]
+      const bass = song.bass[i % song.bass.length]
+      if (lead) this.voice(lead, this.nextTime, song.leadDur, song.leadType, song.leadVol)
+      if (bass) this.voice(bass, this.nextTime, song.bassDur, 'triangle', song.bassVol)
+      if (lead && this.theme === 'day' && i % 4 === 0) {
+        this.voice(lead * 2, this.nextTime, 0.12, 'sine', 0.012)
+      }
+      this.nextTime += stepDur
+      this.step += 1
+    }
   },
 }
 
