@@ -1,8 +1,8 @@
 import {
   TILE, C, drawGrass, drawFlowers, drawPath, drawWater, drawTree, drawBush,
   drawFenceH, drawFenceV, drawWell, drawHouse, drawMill, drawGrave, drawSign,
-  drawHerb, drawActor, drawPrompt, PLAYER_LOOK,
-} from './sprites.js'
+  drawHerb, drawRock, drawActor, drawPrompt, PLAYER_LOOK,
+} from './sprites.js?v=5'
 import { t } from './i18n.js'
 
 const VIEW_W = 240
@@ -262,6 +262,16 @@ function buildWorld() {
     props.push({ type: 'fenceH', x, y: 16 })
     stampSolid(x, 16, 1, 1)
   }
+  const extras = [
+    ['rock', 11, 12],
+    ['rock', 19, 11],
+    ['bush', 10, 7],
+    ['bush', 18, 16],
+    ['rock', 6, 10],
+  ]
+  for (const [type, x, y] of extras) {
+    if (inBounds(x, y) && !solid[gi(x, y)]) props.push({ type, x, y })
+  }
 
   state.ground = ground
   state.solid = solid
@@ -287,6 +297,10 @@ function playerBlocked(nx, ny) {
 
 function isPath(tx, ty) {
   return inBounds(tx, ty) && state.ground[ty * COLS + tx] === 1
+}
+
+function isWater(tx, ty) {
+  return inBounds(tx, ty) && state.ground[ty * COLS + tx] === 2
 }
 
 function living(id) {
@@ -816,7 +830,7 @@ function drawWorld() {
       const gy = ty * TILE - camY
       const g = state.ground[ty * COLS + tx]
       if (g === 1) drawPath(ctx, gx, gy, tx, ty, isPath)
-      else if (g === 2) drawWater(ctx, gx, gy, state.tick)
+      else if (g === 2) drawWater(ctx, gx, gy, state.tick, tx, ty, isWater)
       else if (g === 3) drawFlowers(ctx, gx, gy, tx, ty)
       else drawGrass(ctx, gx, gy, tx, ty)
     }
@@ -841,8 +855,9 @@ function drawWorld() {
       else if (d.p.type === 'fenceH') drawFenceH(ctx, x, y)
       else if (d.p.type === 'fenceV') drawFenceV(ctx, x, y)
       else if (d.p.type === 'well') drawWell(ctx, x, y)
-      else if (d.p.type === 'house') drawHouse(ctx, x, y, d.p.w, d.p.h, d.p.variant)
+      else if (d.p.type === 'house') drawHouse(ctx, x, y, d.p.w, d.p.h, d.p.variant, state.tick)
       else if (d.p.type === 'mill') drawMill(ctx, x, y, state.tick)
+      else if (d.p.type === 'rock') drawRock(ctx, x, y)
       else if (d.p.type === 'sign') drawSign(ctx, x, y)
       else if (d.p.type === 'herb') drawHerb(ctx, x, y)
       else if (d.p.type === 'grave') drawGrave(ctx, x, y)
