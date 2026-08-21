@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="html">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
@@ -13,7 +13,7 @@
   <meta property="og:description" content="Enquête dans un village style Game Boy. Neuf habitants, des rôles du Loup-Garou, un carnet à la Mastermind." />
   <meta property="og:url" content="https://lg.pfa87.cc/" />
   <meta property="og:image" content="https://lg.pfa87.cc/assets/title.jpg" />
-  <link rel="stylesheet" href="game.css?v=3" />
+  <link rel="stylesheet" href="game.css?v=4" />
 </head>
 <body>
   <div id="app">
@@ -42,8 +42,12 @@
         <img class="hero" src="assets/hero.png" alt="" />
       </div>
       <div class="copy">
-        <h1>LOUGAROU</h1>
-        <p>Le village de Clairval. Neuf visages. Deux loups. Ton carnet.</p>
+        <h1 id="gameTitle">LOUGAROU</h1>
+        <p id="titleBlurb">Le village de Clairval. Neuf visages. Deux loups. Ton carnet.</p>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" id="langFr" class="on">FR</button>
+          <button type="button" id="langEn">EN</button>
+        </div>
         <div class="row">
           <button type="button" id="btnStart">Enquête</button>
           <button type="button" id="btnHow">Règles</button>
@@ -52,7 +56,7 @@
     </section>
 
     <section id="notebook" class="panel" hidden>
-      <h2>Carnet</h2>
+      <h2 id="bookTitle">Carnet</h2>
       <div class="tabs" role="tablist">
         <button type="button" class="tab on" id="tabNotes">Notes</button>
         <button type="button" class="tab" id="tabLog">Historique</button>
@@ -60,12 +64,12 @@
       <p class="meta" id="bookMeta"></p>
       <div id="paneNotes">
         <div class="comp" id="bookComp"></div>
-        <p class="legend">? je n’en sais rien · ~ j’ai un indice · ! je suis sûr</p>
+        <p class="legend" id="bookLegend">? je n’en sais rien · ~ j’ai un indice · ! je suis sûr</p>
         <div id="people"></div>
         <p class="warn" id="bookWarn"></p>
       </div>
       <div id="paneLog" hidden>
-        <p class="legend">Tout ce que tu as déjà entendu. Tu peux y revenir à tout moment.</p>
+        <p class="legend" id="logHelp">Tout ce que tu as déjà entendu. Tu peux y revenir à tout moment.</p>
         <div id="history"></div>
       </div>
       <div class="bar">
@@ -98,8 +102,8 @@
     <section id="win" class="panel" hidden>
       <div class="art day"></div>
       <div class="copy">
-        <h2>Clairval respire</h2>
-        <p>Les neuf visages ont le bon rôle. Clairval peut dormir.</p>
+        <h2 id="winTitle">Clairval respire</h2>
+        <p id="winText">Les neuf visages ont le bon rôle. Clairval peut dormir.</p>
         <div class="roles" id="winRoles"></div>
         <div class="row">
           <button type="button" id="btnReplay">Rejouer</button>
@@ -117,6 +121,6 @@
       <button type="button" id="btnA">A</button>
     </div>
   </div>
-  <script type="module" src="game.js?v=3"></script>
+  <script type="module" src="game.js?v=4"></script>
 </body>
 </html>

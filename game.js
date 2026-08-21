@@ -3,6 +3,7 @@ import {
   drawFenceH, drawFenceV, drawWell, drawHouse, drawMill, drawGrave, drawSign,
   drawHerb, drawActor, drawPrompt, PLAYER_LOOK,
 } from './sprites.js'
+import { t } from './i18n.js'
 
 const VIEW_W = 240
 let VIEW_H = 160
@@ -108,8 +109,56 @@ const Sfx = {
   },
 }
 
+const LEVELS = { fr: null, en: null }
+
+function lang() {
+  return state.lang === 'en' ? 'en' : 'fr'
+}
+
+function tr(key, vars) {
+  return t(lang(), key, vars)
+}
+
+function applyLang() {
+  const L = lang()
+  document.documentElement.lang = L
+  document.title = tr('docTitle')
+  $('gameTitle').textContent = L === 'en' ? 'WEREWOLF' : 'LOUGAROU'
+  $('titleBlurb').textContent = tr('blurb')
+  $('btnStart').textContent = tr('start')
+  $('btnHow').textContent = tr('how')
+  $('btnBook').textContent = tr('book')
+  $('btnMute').textContent = Sfx.muted ? tr('mute') : tr('music')
+  $('bookTitle').textContent = tr('book')
+  $('tabNotes').textContent = tr('notes')
+  $('tabLog').textContent = tr('log')
+  $('bookLegend').textContent = tr('legend')
+  $('logHelp').textContent = tr('logHelp')
+  $('btnBookClose').textContent = tr('village')
+  $('btnSubmit').textContent = tr('vote')
+  $('btnNightNext').textContent = tr('next')
+  $('btnReplay').textContent = tr('replay')
+  $('winTitle').textContent = tr('winTitle')
+  $('winText').textContent = tr('winText')
+  $('langFr').classList.toggle('on', L === 'fr')
+  $('langEn').classList.toggle('on', L === 'en')
+  state.level = LEVELS[L]
+}
+
+async function setLang(next) {
+  if (next !== 'fr' && next !== 'en') return
+  state.lang = next
+  try {
+    localStorage.setItem('lougarou-lang', next)
+  } catch {
+    /* ignore */
+  }
+  applyLang()
+}
+
 const state = {
   mode: 'title',
+  lang: 'fr',
   level: null,
   day: 1,
   nightIndex: 0,
@@ -344,11 +393,11 @@ function advanceDialog() {
     if (justUnlocked) {
       state.bookReady = true
       state.dialog = {
-        who: 'Maître du jeu',
-        lines: ['Tu as écouté les neuf. Tu peux voter dès que tes neuf rôles collent. Le carnet, tu l’avais déjà !'],
+        who: tr('storyteller'),
+        lines: [tr('allHeard')],
         i: 0,
         shown: '',
-        full: 'Tu as écouté les neuf. Tu peux voter dès que tes neuf rôles collent. Le carnet, tu l’avais déjà !',
+        full: tr('allHeard'),
       }
       show('dialog')
       $('dlgWho').textContent = state.dialog.who
@@ -392,7 +441,12 @@ function heardPerson(p) {
 
 function refreshHud() {
   const n = state.heard.size
-  $('hudDay').textContent = `Jour ${state.day} · ${n} indice${n > 1 ? 's' : ''}`
+  $('hudDay').textContent = tr('hud', {
+    dayWord: tr('day'),
+    day: state.day,
+    n,
+    clue: n > 1 ? tr('clues') : tr('clue'),
+  })
   const book = $('btnBook')
   book.hidden = state.mode !== 'play'
   if (coarse) {
@@ -466,18 +520,18 @@ function showBookTab(tab) {
 function renderHistory() {
   const el = $('history')
   if (!state.log.length) {
-    el.innerHTML = '<p class="empty">Personne n’a encore parlé. Dès que tu écoutes quelqu’un, ses phrases s’écrivent ici.</p>'
+    el.innerHTML = `<p class="empty">${escapeHtml(tr('logEmpty'))}</p>`
     return
   }
   let html = ''
   let lastHead = ''
   for (const e of state.log) {
-    const head = e.kind === 'night' ? `Nuit ${e.day}` : `Jour ${e.day}`
+    const head = e.kind === 'night' ? `${tr('nightWord')} ${e.day}` : `${tr('day')} ${e.day}`
     if (head !== lastHead) {
       html += `<h3>${escapeHtml(head)}</h3>`
       lastHead = head
     }
-    const extra = e.kind === 'examine' ? ' — plus là' : e.kind === 'night' ? '' : ''
+    const extra = e.kind === 'examine' ? tr('goneTag') : ''
     html += `<article class="hist">
       <div class="who">${escapeHtml(e.name)}${extra}</div>
       ${e.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
@@ -489,12 +543,19 @@ function renderHistory() {
 function renderNotebook() {
   const lvl = state.level
   const talked = state.people.filter(heardPerson).length
-  $('bookMeta').textContent = `Jour ${state.day} · vote ${state.guesses + 1} · ${talked}/9 écoutés · ${state.log.length} souvenir${state.log.length > 1 ? 's' : ''}`
+  $('bookMeta').textContent = tr('bookMeta', {
+    dayWord: tr('day'),
+    day: state.day,
+    vote: state.guesses + 1,
+    talked,
+    mem: state.log.length,
+    s: state.log.length > 1 ? 's' : '',
+  })
   $('bookComp').innerHTML = lvl.composition
     .map((r) => `<span style="border-color:${r.color}">${r.count} ${r.label}</span>`)
     .join('')
   const select = (current) => {
-    const opts = ['<option value="">— rôle —</option>']
+    const opts = [`<option value="">${tr('rolePick')}</option>`]
     for (const r of lvl.composition) {
       const extra = r.count > 1 ? ` (×${r.count})` : ''
       opts.push(`<option value="${r.id}"${current === r.id ? ' selected' : ''}>${r.label}${extra}</option>`)
@@ -503,7 +564,7 @@ function renderNotebook() {
   }
   const sureBtn = (val, cur) => {
     const labels = { none: '?', hint: '~', sure: '!' }
-    const titles = { none: 'Je n’en sais rien', hint: 'J’ai un indice', sure: 'Je suis sûr' }
+    const titles = { none: tr('sureNone'), hint: tr('sureHint'), sure: tr('sureYes') }
     return `<button type="button" class="sure ${val}${cur === val ? ' on' : ''}" data-sure="${val}" title="${titles[val]}">${labels[val]}</button>`
   }
   $('people').innerHTML = state.people
@@ -515,7 +576,7 @@ function renderNotebook() {
         <canvas class="mini" width="16" height="16"></canvas>
         <div>
           <div class="nm">${p.name}</div>
-          <div class="st">${dead ? 'parti' : p.job}${heard ? ' · écouté' : ' · pas encore'}</div>
+          <div class="st">${dead ? tr('gone') : p.job}${heard ? ` · ${tr('heard')}` : ` · ${tr('notYet')}`}</div>
         </div>
         <div class="picks">
           ${select(p.guess || '')}
@@ -574,16 +635,16 @@ function validateNotebook() {
   const warn = $('bookWarn')
   const btn = $('btnSubmit')
   if (missing) {
-    warn.textContent = `Tu peux noter. Encore ${missing} nom${missing > 1 ? 's' : ''} sans rôle pour voter.`
+    warn.textContent = tr('warnNotes', { n: missing, s: missing > 1 ? 's' : '' })
     btn.disabled = true
   } else if (bad.length) {
-    warn.textContent = 'Pour voter, il faut exactement : ' + bad.join(', ') + '.'
+    warn.textContent = tr('warnComp', { list: bad.join(', ') })
     btn.disabled = true
   } else if (!allQuestioned()) {
-    warn.textContent = 'Tu n’as pas encore tout écouté. Tu peux voter quand même.'
+    warn.textContent = tr('warnEarly')
     btn.disabled = false
   } else {
-    warn.textContent = 'Les neuf cases sont remplies. À toi de voter.'
+    warn.textContent = tr('warnReady')
     btn.disabled = false
   }
 }
@@ -608,14 +669,9 @@ function submitVote() {
     return
   }
   $('resTitle').textContent = `${n} / 9`
-  $('resText').textContent =
-    n === 0
-      ? 'Aucun rôle juste. Reprends tes notes, puis la nuit arrive.'
-      : n < 5
-        ? 'Quelques noms collent. Les autres, c’est encore flou.'
-        : 'Tu approches ! Je ne te dirai pas lesquels.'
+  $('resText').textContent = n === 0 ? tr('res0') : n < 5 ? tr('resLow') : tr('resHigh')
   const moreNight = state.nightIndex < state.level.nights.length
-  $('btnNight').textContent = moreNight ? 'C’est la nuit' : 'Continuer'
+  $('btnNight').textContent = moreNight ? tr('night') : tr('continue')
   setMode('result')
 }
 
@@ -627,11 +683,11 @@ function startNight() {
       key: 'after-nights',
       day: 5,
       kind: 'talk',
-      name: 'Maître du jeu',
+      name: tr('storyteller'),
       lines: [...state.level.afterNights],
     })
     state.dialog = {
-      who: 'Maître du jeu',
+      who: tr('storyteller'),
       lines: state.level.afterNights,
       i: 0,
       shown: '',
@@ -663,7 +719,7 @@ function finishNight() {
     key: `night:${night.id}`,
     day: night.id,
     kind: 'night',
-    name: 'Maître du jeu',
+    name: tr('storyteller'),
     lines: [...night.lines],
   })
   state.nightIndex += 1
@@ -874,7 +930,7 @@ function beginIntro(level) {
   Sfx.setTheme('day')
   setMode('play')
   state.dialog = {
-    who: 'Maître du jeu',
+    who: tr('storyteller'),
     lines: level.intro,
     i: 0,
     shown: '',
@@ -886,20 +942,13 @@ function beginIntro(level) {
 }
 
 function howTo() {
-  const lines = [
-    'Neuf habitants. Composition connue : 2 loups, 3 villageois, une voyante, une sorcière, un chasseur, une petite fille.',
-    'Parle à tout le monde. Les loups se connaissent et mentent. Les autres disent vrai, parfois un peu en cachette.',
-    'Le carnet est ouvert dès le début. Tu notes un rôle, et si tu es sûr, si tu as un indice, ou si tu n’en sais rien.',
-    'Quand tu votes, je compte les justes — je ne dis pas lesquels. Puis c’est la nuit : les loups choisissent, la sorcière peut soigner ou endormir, le chasseur tire s’il tombe.',
-    'Ceux qui ne sont plus là gardent leur rôle. Tu votes encore, jusqu’à 9/9.',
-    'Clavier : flèches, WASD ou ZQSD. Espace pour parler, C pour le carnet. Téléphone : le pavé et A.',
-  ]
-  state.dialog = { who: 'Règles', lines, i: 0, shown: '', full: lines[0] }
+  const lines = tr('howLines')
+  state.dialog = { who: tr('rules'), lines, i: 0, shown: '', full: lines[0] }
   hide('title')
   show('dialog')
   show('hud')
-  $('hudDay').textContent = 'Règles'
-  $('dlgWho').textContent = 'Règles'
+  $('hudDay').textContent = tr('rules')
+  $('dlgWho').textContent = tr('rules')
   $('dlgText').textContent = ''
   state.mode = 'howto'
 }
@@ -940,11 +989,19 @@ function bind() {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.key))
 
+  $('langFr').addEventListener('click', () => {
+    if (state.mode !== 'title' && state.mode !== 'howto') return
+    setLang('fr')
+  })
+  $('langEn').addEventListener('click', () => {
+    if (state.mode !== 'title' && state.mode !== 'howto') return
+    setLang('en')
+  })
   $('btnStart').addEventListener('click', () => {
     Sfx.ensure()
     Sfx.setMuted(false)
-    $('btnMute').textContent = 'Musique'
-    beginIntro(state.level)
+    $('btnMute').textContent = tr('music')
+    beginIntro(LEVELS[lang()])
   })
   $('btnHow').addEventListener('click', () => {
     Sfx.ensure()
@@ -969,7 +1026,7 @@ function bind() {
   })
   $('btnMute').addEventListener('click', () => {
     Sfx.setMuted(!Sfx.muted)
-    $('btnMute').textContent = Sfx.muted ? 'Muet' : 'Musique'
+    $('btnMute').textContent = Sfx.muted ? tr('mute') : tr('music')
     if (!Sfx.muted) {
       Sfx.ensure()
       if (state.mode === 'night') Sfx.setTheme('night')
@@ -1020,8 +1077,21 @@ function bind() {
 }
 
 async function main() {
-  const level = await fetch('data/clairval.json').then((r) => r.json())
-  state.level = level
+  const saved = (() => {
+    try {
+      return localStorage.getItem('lougarou-lang')
+    } catch {
+      return null
+    }
+  })()
+  state.lang = saved === 'en' ? 'en' : 'fr'
+  const [fr, en] = await Promise.all([
+    fetch('data/clairval.json').then((r) => r.json()),
+    fetch('data/oakford.json').then((r) => r.json()),
+  ])
+  LEVELS.fr = fr
+  LEVELS.en = en
+  applyLang()
   if (window.matchMedia('(pointer: coarse)').matches) {
     coarse = true
     $('touch').hidden = false
@@ -1034,7 +1104,7 @@ async function main() {
 
 main().catch((err) => {
   console.error(err)
-  document.body.textContent = 'Impossible de charger Clairval.'
+  document.body.textContent = tr('loadError')
 })
 
 if (new URLSearchParams(location.search).has('test')) {

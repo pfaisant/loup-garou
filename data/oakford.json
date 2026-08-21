@@ -1,0 +1,357 @@
+{
+  "id": "oakford-1",
+  "title": "Werewolf",
+  "subtitle": "The village of Oakford",
+  "village": "Oakford",
+  "composition": [
+    { "id": "loup", "label": "Werewolf", "count": 2, "color": "#7a2418" },
+    { "id": "villageois", "label": "Villager", "count": 3, "color": "#3d8a22" },
+    { "id": "voyante", "label": "Seer", "count": 1, "color": "#6b3aa0" },
+    { "id": "sorciere", "label": "Witch", "count": 1, "color": "#2e6fbe" },
+    { "id": "chasseur", "label": "Hunter", "count": 1, "color": "#8a5a32" },
+    { "id": "petitefille", "label": "Little girl", "count": 1, "color": "#c07090" }
+  ],
+  "intro": [
+    "Welcome to Oakford. It is a small village. Everyone says they are friends.",
+    "There are nine people. Two are werewolves. The others have secret jobs.",
+    "You are the detective. You are new here. You walk. You listen. You write notes.",
+    "Open the notebook any time. Pick a job for each person. Say if you are sure, if you have a clue, or if you do not know.",
+    "When you vote, I tell you how many names are right. Not which ones!",
+    "Then night comes. The wolves pick someone. A bottle or a gun may change the morning.",
+    "You play until 9 out of 9. Ready?"
+  ],
+  "people": [
+    {
+      "id": "ben",
+      "name": "Ben",
+      "role": "loup",
+      "job": "Cuts wood",
+      "look": { "hat": "none", "hair": "#3a2818", "shirt": "#c8b080", "pants": "#4a3a28", "accent": "#6a5a40", "beard": false },
+      "tx": 13,
+      "ty": 11,
+      "dir": 0,
+      "examine": "His bag has wood chips. That does not tell us much."
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "role": "loup",
+      "job": "Fixes boats",
+      "look": { "hat": "none", "hair": "#5a4030", "shirt": "#2a8a7a", "pants": "#1a4a44", "accent": "#d0e0c8", "beard": true },
+      "tx": 17,
+      "ty": 8,
+      "dir": 1,
+      "examine": "A small tool is in his pocket. Boats, or something else?"
+    },
+    {
+      "id": "nora",
+      "name": "Nora",
+      "role": "voyante",
+      "job": "Sells apples",
+      "look": { "hat": "none", "hair": "#1a1814", "shirt": "#d07030", "pants": "#8a4020", "accent": "#f0d0a0", "beard": false },
+      "tx": 9,
+      "ty": 7,
+      "dir": 2,
+      "examine": "A round glass is on her table. It is cracked. Two shapes hide inside."
+    },
+    {
+      "id": "molly",
+      "name": "Molly",
+      "role": "sorciere",
+      "job": "Cooks at the inn",
+      "look": { "hat": "hood", "hair": "#6a5344", "shirt": "#4a6a88", "pants": "#2a3a50", "accent": "#c8d0e0", "beard": false },
+      "tx": 20,
+      "ty": 8,
+      "dir": 1,
+      "examine": "Two bottles. The green one is empty. The black one was used."
+    },
+    {
+      "id": "sam",
+      "name": "Sam",
+      "role": "chasseur",
+      "job": "Feeds the hens",
+      "look": { "hat": "none", "hair": "#4a3020", "shirt": "#3a6aaa", "pants": "#2a3a58", "accent": "#c8c8d0", "beard": true },
+      "tx": 7,
+      "ty": 15,
+      "dir": 3,
+      "examine": "His gun was used. He said a wolf would go with him."
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy",
+      "role": "petitefille",
+      "job": "Makes clothes",
+      "look": { "hat": "none", "hair": "#d0b060", "shirt": "#e07090", "pants": "#c05070", "accent": "#f0d0e0", "beard": false },
+      "tx": 19,
+      "ty": 15,
+      "dir": 1,
+      "examine": "A blue ribbon is on the grass. She looked out of the window too long."
+    },
+    {
+      "id": "tom",
+      "name": "Tom",
+      "role": "villageois",
+      "job": "Bakes bread",
+      "look": { "hat": "none", "hair": "#c8a040", "shirt": "#e0c040", "pants": "#b09030", "accent": "#f0e8c0", "beard": false },
+      "tx": 20,
+      "ty": 12,
+      "dir": 1,
+      "examine": "His sleeve is torn. There is a green mark, like plants."
+    },
+    {
+      "id": "kate",
+      "name": "Kate",
+      "role": "villageois",
+      "job": "Brings letters",
+      "look": { "hat": "none", "hair": "#6a4030", "shirt": "#57b030", "pants": "#2a6b18", "accent": "#d0e8c0", "beard": false },
+      "tx": 12,
+      "ty": 13,
+      "dir": 0,
+      "examine": "Her green coat is on the peg. No gun. No bottle."
+    },
+    {
+      "id": "will",
+      "name": "Will",
+      "role": "villageois",
+      "job": "Helps at the well",
+      "look": { "hat": "none", "hair": "#2a1c14", "shirt": "#8a5a32", "pants": "#5c3a1e", "accent": "#e8d5a8", "beard": false },
+      "tx": 17,
+      "ty": 17,
+      "dir": 3,
+      "examine": "In his bag: a cup, and many questions. Nothing more."
+    }
+  ],
+  "days": {
+    "1": {
+      "ben": [
+        "Jack and I were by the river. We did not go home.",
+        "Jack is a good friend. Other people talk too much."
+      ],
+      "jack": [
+        "Ben stayed with me. We looked at the boats all evening.",
+        "If you want a wolf, go and see Nora. She likes secrets."
+      ],
+      "nora": [
+        "I looked. I will not say the name yet.",
+        "But the man in the green-blue shirt, near the well… his thoughts were not kind."
+      ],
+      "molly": [
+        "I have two bottles. The green one helps. The black one makes you sleep.",
+        "I use the black one only if I am sure."
+      ],
+      "sam": [
+        "I come home late. At night it is dark.",
+        "If I am gone, a wolf is gone too. I promise."
+      ],
+      "daisy": [
+        "I could not sleep. I opened one small eye.",
+        "Two people talked by the old tree. They looked like friends with a secret."
+      ],
+      "tom": [
+        "I bake bread. That is all. I do not know the secrets.",
+        "Last night Ben and Jack talked very quietly. It looked heavy."
+      ],
+      "kate": [
+        "Molly cooks a strange soup. Not a normal soup.",
+        "And Nora shuts her windows when she looks. This village is strange."
+      ],
+      "will": [
+        "If I am a wolf, I am a wolf who eats only apples.",
+        "Really: watch the two who always stay together. Good people do not need a story."
+      ]
+    },
+    "2": {
+      "ben": [
+        "I saw Kate near Tom’s house. She is too afraid… or she hides something.",
+        "A true villager stays at home at night."
+      ],
+      "jack": [
+        "Tom is too lucky. Maybe his wolf friends left him alone.",
+        "A wolf does not hurt another wolf. Think."
+      ],
+      "nora": [
+        "Tonight I looked at Jack. I will not say the word.",
+        "But do not turn your back on him. Ben and Jack still talk too well."
+      ],
+      "molly": [
+        "My green bottle is empty. That is why Tom is still here.",
+        "I have one left. The black one. I keep it."
+      ],
+      "sam": [
+        "Tom is still here. So someone helped. Good.",
+        "I help in another way. The gun stays on my back."
+      ],
+      "daisy": [
+        "The two people… they looked angry this morning.",
+        "Like their plan did not work."
+      ],
+      "tom": [
+        "I heard steps, then a taste of plants. Someone helped me.",
+        "Thank you. I do not know who. I will not forget the steps in my house."
+      ],
+      "kate": [
+        "Ben says it is me. That is not true. I did not leave my house.",
+        "I was too afraid to open the door. I am not what he says."
+      ],
+      "will": [
+        "If the green bottle was used, Molly only has the black one now.",
+        "The wolves know that. They will be faster now."
+      ]
+    },
+    "3": {
+      "ben": [
+        "Nora names Jack so we stop looking at her. A seer can lie too.",
+        "I cut wood. That is all."
+      ],
+      "jack": [
+        "I did not hurt anyone. I fix boats.",
+        "Kate is gone, and everyone looks at me. Too easy."
+      ],
+      "nora": [
+        "Two wolves are left. I do not need my glass now.",
+        "Daisy saw the old tree. Tom saw the secret. I saw Jack."
+      ],
+      "molly": [
+        "I could not help Kate. My green bottle was already empty.",
+        "If I use the black one by luck, I can be wrong. I wait."
+      ],
+      "sam": [
+        "Kate had no gun. No bottle. Just a green coat.",
+        "If the wolves come for me, one of them comes with me."
+      ],
+      "daisy": [
+        "The two by the tree… the wood man and the other one.",
+        "They said a name last night. Kate."
+      ],
+      "tom": [
+        "Kate was not a hunter. Not a witch. Just a villager who was afraid.",
+        "The wolves picked the easy one. That shows them."
+      ],
+      "will": [
+        "We are fewer and fewer. If you are wrong again, not many people will be left.",
+        "Nora said Jack. Daisy said the tree. Tom said the secret. Three clues, one path."
+      ]
+    },
+    "4": {
+      "ben": [
+        "Jack was my friend. Molly was wrong.",
+        "A witch who is wrong is as bad as a wolf. Listen to me."
+      ],
+      "molly": [
+        "I picked Jack. If I was wrong, I have nothing left.",
+        "If I was right, his friend is still here. You can see who."
+      ],
+      "sam": [
+        "One wolf down, one wolf up.",
+        "Ben has no story now. The wood can wait."
+      ],
+      "daisy": [
+        "The wood man is still here. The other one is gone.",
+        "I close my eyes now. One time was enough."
+      ],
+      "tom": [
+        "Jack and Ben. Always those two.",
+        "Now only one is left. I still bake bread. That is all I am."
+      ],
+      "will": [
+        "If you do not have Ben yet, you have nothing.",
+        "The people who left keep their jobs. You must put the right names."
+      ]
+    },
+    "5": {
+      "molly": [
+        "The wolves are down. Now name everyone, even the people who are gone.",
+        "My table is empty. My bottles too."
+      ],
+      "daisy": [
+        "It is over, I think. The village feels less scary.",
+        "Do you still have empty boxes in the notebook?"
+      ],
+      "tom": [
+        "I am still here because of a bottle, not because I am strong.",
+        "I was only a villager. And that is fine."
+      ],
+      "will": [
+        "No more wolves in the night. No more gun either.",
+        "Close the notebook for real. Then we can sleep."
+      ]
+    }
+  },
+  "nights": [
+    {
+      "id": 1,
+      "killed": [],
+      "saved": ["tom"],
+      "hunterShot": null,
+      "witchKill": null,
+      "lines": [
+        "Night comes to Oakford.",
+        "Everyone closes their eyes… but not the wolves.",
+        "The werewolves wake up.",
+        "They look at each other. They pick.",
+        "Steps go to Tom’s house…",
+        "At Molly’s inn, a bottle opens.",
+        "A green light.",
+        "Morning comes.",
+        "Tom is still here. He coughs. He tastes plants in his mouth."
+      ]
+    },
+    {
+      "id": 2,
+      "killed": ["kate"],
+      "saved": [],
+      "hunterShot": null,
+      "witchKill": null,
+      "lines": [
+        "The wolves meet again.",
+        "This time, no green light.",
+        "A door opens with no sound.",
+        "Kate is not here this morning.",
+        "Her house is open. Her green coat is on the peg.",
+        "Sam holds his gun."
+      ]
+    },
+    {
+      "id": 3,
+      "killed": ["nora"],
+      "saved": [],
+      "hunterShot": null,
+      "witchKill": "jack",
+      "lines": [
+        "The wolves do not like people who see too well.",
+        "Nora will not look again.",
+        "The glass is cracked, on the table.",
+        "Then a black bottle breaks.",
+        "Jack falls in the middle of the path.",
+        "In the morning: Nora and Jack are gone."
+      ]
+    },
+    {
+      "id": 4,
+      "killed": ["sam"],
+      "saved": [],
+      "hunterShot": "ben",
+      "witchKill": null,
+      "lines": [
+        "The last wolf has no brother now.",
+        "He picks the hunter.",
+        "The gun fires.",
+        "Two falls in the grass.",
+        "Sam. Ben.",
+        "The village is almost empty. The jobs did not change."
+      ]
+    }
+  ],
+  "afterNights": [
+    "The wolves are down. Now name the living people and the people who are gone.",
+    "This is the moment. Your notebook is still open."
+  ],
+  "logic": [
+    "Ben and Jack share a river/boats alibi: the two wolves.",
+    "Nora (seer) points to the teal shirt near the well = Jack, then confirms Jack on night 2.",
+    "Daisy (little girl) saw two secret friends by the old tree.",
+    "Molly announces two bottles; green saves Tom night 1; black puts Jack to sleep night 3.",
+    "Sam announces the gun; he is gone night 4 and takes Ben.",
+    "Tom, Kate, Will only have observations. Kate is gone as a villager. Tom is attacked so he is not a wolf."
+  ]
+}

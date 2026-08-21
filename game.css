@@ -197,6 +197,26 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 
 #title .row, #night .row { display: flex; gap: 8px; flex-wrap: wrap; }
 
+#title .lang {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+#title .lang button {
+  min-width: 48px;
+  padding: 6px 10px;
+  background: #3a3420;
+  color: var(--paper2);
+  border-color: #5c5030;
+}
+
+#title .lang button.on {
+  background: #f0d030;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
 #night .copy .text {
   min-height: 48px;
   font-size: 13px;
