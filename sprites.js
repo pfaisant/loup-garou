@@ -59,7 +59,6 @@ export function drawGrass(ctx, x, y, tx, ty) {
   const h = hash(tx, ty)
   if (h % 2 === 0) px(ctx, x + 8, y, C.grassA, 8, 8)
   if (h % 3 === 0) px(ctx, x, y + 8, C.grassA, 8, 8)
-  const h = hash(tx, ty)
   if (h % 3 === 0) px(ctx, x + 2, y + 4, C.grass2, 2, 1)
   if (h % 4 === 0) px(ctx, x + 9, y + 8, C.grass2, 3, 1)
   if (h % 5 === 0) px(ctx, x + 12, y + 2, C.grass3)
