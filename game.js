@@ -2,7 +2,7 @@ import {
   TILE, C, drawGrass, drawFlowers, drawPath, drawWater, drawTree, drawBush,
   drawFenceH, drawFenceV, drawWell, drawHouse, drawMill, drawGrave, drawSign,
   drawHerb, drawRock, drawActor, drawPrompt, PLAYER_LOOK,
-} from './sprites.js?v=6'
+} from './sprites.js?v=7'
 import { t } from './i18n.js'
 
 const VIEW_W = 240
