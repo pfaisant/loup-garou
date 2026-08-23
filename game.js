@@ -2,7 +2,7 @@ import {
   TILE, C, drawGrass, drawFlowers, drawPath, drawWater, drawTree, drawBush,
   drawFenceH, drawFenceV, drawWell, drawHouse, drawMill, drawGrave, drawSign,
   drawHerb, drawRock, drawActor, drawPrompt, PLAYER_LOOK,
-} from './sprites.js?v=5'
+} from './sprites.js?v=6'
 import { t } from './i18n.js'
 
 const VIEW_W = 240
@@ -225,6 +225,7 @@ function applyLang() {
   $('gameTitle').textContent = L === 'en' ? 'WEREWOLF' : 'LOUGAROU'
   $('titleBlurb').textContent = tr('blurb')
   $('btnStart').textContent = tr('start')
+  $('btnContinue').textContent = tr('resume')
   $('btnHow').textContent = tr('how')
   $('btnBook').textContent = tr('book')
   $('btnMute').textContent = Sfx.muted ? tr('mute') : tr('music')
@@ -254,6 +255,8 @@ async function setLang(next) {
   }
   applyLang()
 }
+
+const SAVE_KEY = 'lougarou-save'
 
 const state = {
   mode: 'title',
@@ -469,7 +472,7 @@ function facingOk(p) {
 function openDialog(person) {
   const lines = currentLines(person)
   state.dialog = {
-    who: state.dead.has(person.id) ? `${person.name} — silence` : person.name,
+    who: state.dead.has(person.id) ? `${person.name}${tr('silenceTag')}` : person.name,
     lines,
     i: 0,
     shown: '',
@@ -484,6 +487,7 @@ function openDialog(person) {
     name: person.name,
     lines,
   })
+  saveGame()
   show('dialog')
   $('dlgWho').textContent = state.dialog.who
   $('dlgText').textContent = ''
@@ -539,7 +543,10 @@ function hide(id) { $(id).hidden = true }
 function setMode(mode) {
   state.mode = mode
   for (const id of ['title', 'notebook', 'result', 'night', 'win', 'dialog', 'hud']) hide(id)
-  if (mode === 'title') show('title')
+  if (mode === 'title') {
+    show('title')
+    refreshContinue()
+  }
   if (mode === 'play') show('hud')
   if (mode === 'notebook') show('notebook')
   if (mode === 'result') show('result')
@@ -609,6 +616,85 @@ function resetGame(level) {
   state.dialog = null
   spawnPeople(level)
   buildWorld()
+}
+
+function saveGame() {
+  if (!state.level) return
+  const data = {
+    v: 1,
+    lang: lang(),
+    day: state.day,
+    nightIndex: state.nightIndex,
+    guesses: state.guesses,
+    bookReady: Boolean(state.bookReady),
+    dead: [...state.dead],
+    heard: [...state.heard],
+    log: state.log,
+    people: Object.fromEntries(state.people.map((p) => [p.id, { guess: p.guess || '', sure: p.sure || 'none' }])),
+    player: { x: state.player.x, y: state.player.y, dir: state.player.dir },
+  }
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data))
+  } catch {
+    /* ignore */
+  }
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw)
+    if (!data || data.v !== 1 || !LEVELS[data.lang]) return null
+    return data
+  } catch {
+    return null
+  }
+}
+
+function clearSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY)
+  } catch {
+    /* ignore */
+  }
+  refreshContinue()
+}
+
+function refreshContinue() {
+  $('btnContinue').hidden = !loadSave()
+}
+
+function resumeGame(data) {
+  state.lang = data.lang
+  applyLang()
+  resetGame(LEVELS[data.lang])
+  const nights = state.level.nights.length
+  state.day = Math.max(1, Math.min(Number(data.day) || 1, 5))
+  state.nightIndex = Math.max(0, Math.min(Number(data.nightIndex) || 0, nights))
+  state.guesses = Math.max(0, Number(data.guesses) || 0)
+  state.bookReady = Boolean(data.bookReady)
+  state.dead = new Set((data.dead || []).filter((id) => personAt(id)))
+  state.heard = new Set(Array.isArray(data.heard) ? data.heard : [])
+  state.log = Array.isArray(data.log) ? data.log : []
+  for (const p of state.people) {
+    const saved = data.people?.[p.id]
+    if (saved) {
+      p.guess = saved.guess || ''
+      p.sure = saved.sure || 'none'
+    }
+  }
+  if (data.player) {
+    const px = Number(data.player.x)
+    const py = Number(data.player.y)
+    if (Number.isFinite(px) && Number.isFinite(py) && !playerBlocked(px, py)) {
+      state.player.x = px
+      state.player.y = py
+      state.player.dir = [0, 1, 2, 3].includes(data.player.dir) ? data.player.dir : 3
+    }
+  }
+  Sfx.setTheme('day')
+  setMode('play')
 }
 
 function compositionCounts(guess) {
@@ -719,11 +805,13 @@ function renderNotebook() {
       if (p.guess && p.sure === 'none') p.sure = 'hint'
       paintSure()
       validateNotebook()
+      saveGame()
     })
     for (const b of row.querySelectorAll('[data-sure]')) {
       b.addEventListener('click', () => {
         p.sure = b.dataset.sure
         paintSure()
+        saveGame()
       })
     }
   }
@@ -777,10 +865,13 @@ function submitVote() {
     $('winRoles').innerHTML = state.people
       .map((p) => `${p.name} — ${roleLabel(p.role)}`)
       .join('<br>')
+    $('winVotes').textContent = tr('winVotes', { n: state.guesses, s: state.guesses > 1 ? 's' : '' })
+    clearSave()
     setMode('win')
     Sfx.win()
     return
   }
+  saveGame()
   $('resTitle').textContent = `${n} / 9`
   $('resText').textContent = n === 0 ? tr('res0') : n < 5 ? tr('resLow') : tr('resHigh')
   const moreNight = state.nightIndex < state.level.nights.length
@@ -799,6 +890,7 @@ function startNight() {
       name: tr('storyteller'),
       lines: [...state.level.afterNights],
     })
+    saveGame()
     state.dialog = {
       who: tr('storyteller'),
       lines: state.level.afterNights,
@@ -838,6 +930,7 @@ function finishNight() {
   state.nightIndex += 1
   state.day += 1
   state._night = null
+  saveGame()
   Sfx.setTheme('day')
   setMode('play')
 }
@@ -882,10 +975,10 @@ function physics() {
   }
   let dx = 0
   let dy = 0
-  if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A') || keys.has('q') || keys.has('Q') || pad.has('l')) dx -= 1
-  if (keys.has('ArrowRight') || keys.has('d') || keys.has('D') || pad.has('r')) dx += 1
-  if (keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has('z') || keys.has('Z') || pad.has('u')) dy -= 1
-  if (keys.has('ArrowDown') || keys.has('s') || keys.has('S') || pad.has('d')) dy += 1
+  if (keys.has('ArrowLeft') || keys.has('a') || keys.has('q') || pad.has('l')) dx -= 1
+  if (keys.has('ArrowRight') || keys.has('d') || pad.has('r')) dx += 1
+  if (keys.has('ArrowUp') || keys.has('w') || keys.has('z') || pad.has('u')) dy -= 1
+  if (keys.has('ArrowDown') || keys.has('s') || pad.has('d')) dy += 1
   if (dx && dy) {
     dx = Math.sign(dx)
     dy = Math.sign(dy)
@@ -1041,6 +1134,7 @@ function loop(ts) {
 
 function beginIntro(level) {
   resetGame(level)
+  saveGame()
   Sfx.setTheme('day')
   setMode('play')
   state.dialog = {
@@ -1067,9 +1161,11 @@ function howTo() {
   state.mode = 'howto'
 }
 
+const normKey = (k) => (k.length === 1 ? k.toLowerCase() : k)
+
 function bind() {
   window.addEventListener('keydown', (e) => {
-    keys.add(e.key)
+    keys.add(normKey(e.key))
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault()
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
       if (state.mode === 'howto') {
@@ -1101,7 +1197,8 @@ function bind() {
     }
     if (e.key === 'Escape' && state.mode === 'notebook') setMode('play')
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.key))
+  window.addEventListener('keyup', (e) => keys.delete(normKey(e.key)))
+  window.addEventListener('blur', () => keys.clear())
 
   $('langFr').addEventListener('click', () => {
     if (state.mode !== 'title' && state.mode !== 'howto') return
@@ -1116,6 +1213,17 @@ function bind() {
     Sfx.setMuted(false)
     $('btnMute').textContent = tr('music')
     beginIntro(LEVELS[lang()])
+  })
+  $('btnContinue').addEventListener('click', () => {
+    const data = loadSave()
+    if (!data) {
+      refreshContinue()
+      return
+    }
+    Sfx.ensure()
+    Sfx.setMuted(false)
+    $('btnMute').textContent = tr('music')
+    resumeGame(data)
   })
   $('btnHow').addEventListener('click', () => {
     Sfx.ensure()
@@ -1135,6 +1243,7 @@ function bind() {
   $('btnNightNext').addEventListener('click', nextNightLine)
   $('btnReplay').addEventListener('click', () => {
     resetGame(state.level)
+    clearSave()
     Sfx.setTheme('off')
     setMode('title')
   })

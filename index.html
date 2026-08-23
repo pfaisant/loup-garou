@@ -61,6 +61,7 @@
         </div>
         <div class="row">
           <button type="button" id="btnStart">Enquête</button>
+          <button type="button" id="btnContinue" hidden>Reprendre</button>
           <button type="button" id="btnHow">Règles</button>
         </div>
       </div>
@@ -115,6 +116,7 @@
       <div class="copy">
         <h2 id="winTitle">Clairval respire</h2>
         <p id="winText">Les neuf visages ont le bon rôle. Clairval peut dormir.</p>
+        <p id="winVotes"></p>
         <div class="roles" id="winRoles"></div>
         <div class="row">
           <button type="button" id="btnReplay">Rejouer</button>
@@ -132,7 +134,7 @@
       <button type="button" id="btnA">A</button>
     </div>
   </div>
-  <script type="module" src="game.js?v=6"></script>
+  <script type="module" src="game.js?v=7"></script>
 
   <aside id="consent" role="dialog" aria-labelledby="consent-title" hidden aria-hidden="true">
     <p class="consent-text" id="consent-title">
